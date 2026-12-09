@@ -12,7 +12,6 @@ import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:prism_ui/shapes/shapes.dart';
 
 import 'card.dart';
 
@@ -640,8 +639,8 @@ class _ChainProxySheetState extends ConsumerState<_ChainProxySheet> {
                       ),
                       TonalButton(
                         size: TonalButtonSize.compact,
+                        label: '解析',
                         onPressed: _parseQuickInput,
-                        child: const Text('解析'),
                       ),
                     ],
                   ),
