@@ -7,6 +7,7 @@ typedef _SetupInputs = (
   PatchClashConfig,
   NetworkProps,
   SetupParams,
+  ChainProxyConfig,
 );
 
 typedef BuiltProfile = ({
@@ -14,6 +15,7 @@ typedef BuiltProfile = ({
   String md5,
   ConfigCounts counts,
   SetupBase? base,
+  bool chainApplied,
 });
 
 class _RunRequest {
@@ -444,6 +446,7 @@ class SetupAction extends _$SetupAction {
   }
 
   void changeMode(Mode mode) {
+    final previousMode = ref.read(patchClashConfigProvider).mode;
     ref
         .read(patchClashConfigProvider.notifier)
         .update((state) => state.copyWith(mode: mode));
@@ -451,6 +454,13 @@ class SetupAction extends _$SetupAction {
       ref
           .read(proxiesActionProvider.notifier)
           .updateCurrentGroupName(GroupName.GLOBAL.name);
+    }
+    final chainConfig = ref.read(chainProxyProvider);
+    if (previousMode != mode &&
+        chainConfig.enabled &&
+        chainConfig.isConfigured &&
+        (mode == Mode.global || previousMode == Mode.global)) {
+      applyProfileDebounce(silence: true, force: true);
     }
   }
 
@@ -491,6 +501,7 @@ class SetupAction extends _$SetupAction {
           _effectivePatchConfig(ref.read(patchClashConfigProvider)),
           ref.read(networkSettingProvider),
           _appliedParams,
+          ref.read(chainProxyProvider),
         );
   }
 
@@ -577,6 +588,7 @@ class SetupAction extends _$SetupAction {
         md5: yaml.toMd5(),
         counts: configCountsOf(const {}),
         base: null,
+        chainApplied: false,
       );
     }
     final defaultUA = globalState.packageInfo.ua;
@@ -593,7 +605,12 @@ class SetupAction extends _$SetupAction {
     final isCustom = setupState.profileType == ProfileType.custom;
     final scriptContent = isCustom ? null : await setupState.script?.content;
     final hasScript = scriptContent?.isNotEmpty == true;
-    final profileBase = !isCustom && !hasScript
+    final chainConfig = ref.read(chainProxyProvider);
+    final useChainLanding =
+        patchConfig.mode == Mode.global &&
+        chainConfig.enabled &&
+        chainConfig.isConfigured;
+    final profileBase = !isCustom && !hasScript && !useChainLanding
         ? await _core.getProfileBase(profileId)
         : null;
     Map<String, dynamic> rawConfig = isCustom
@@ -605,10 +622,24 @@ class SetupAction extends _$SetupAction {
             ),
           }
         : profileBase?.base.config ?? await _core.readConfig(profileId);
-    final proxyGroups = isCustom ? setupState.proxyGroups : <ProxyGroup>[];
+    var proxyGroups = isCustom ? setupState.proxyGroups : <ProxyGroup>[];
     final rules = isCustom ? setupState.rules : <Rule>[];
     if (hasScript) {
       rawConfig = await handleEvaluate(scriptContent!, rawConfig);
+    }
+    var chainApplied = false;
+    if (useChainLanding) {
+      final selectedGlobal = ref.read(
+        selectedMapProvider,
+      )[GroupName.GLOBAL.name];
+      final injection = _injectChainLandingProxy(
+        rawConfig: rawConfig,
+        customGroups: proxyGroups,
+        chainConfig: chainConfig,
+        selectedGlobal: selectedGlobal,
+      );
+      chainApplied = injection.applied;
+      proxyGroups = injection.customGroups;
     }
     final directory = await appPath.profilesPath;
     final hasCustomExit =
@@ -651,7 +682,13 @@ class SetupAction extends _$SetupAction {
       ),
     );
     if (profileBase == null) {
-      return (yaml: res.yaml, md5: res.md5, counts: res.counts, base: null);
+      return (
+        yaml: res.yaml,
+        md5: res.md5,
+        counts: res.counts,
+        base: null,
+        chainApplied: chainApplied,
+      );
     }
     final (:base, :path) = profileBase;
     return (
@@ -663,7 +700,145 @@ class SetupAction extends _$SetupAction {
         rules: res.counts.rules + base.rules,
       ),
       base: SetupBase(path: path, overlay: res.yaml),
+      chainApplied: chainApplied,
     );
+  }
+
+  ({bool applied, List<ProxyGroup> customGroups}) _injectChainLandingProxy({
+    required Map<String, dynamic> rawConfig,
+    required List<ProxyGroup> customGroups,
+    required ChainProxyConfig chainConfig,
+    required String? selectedGlobal,
+  }) {
+    const reservedTargets = {
+      'DIRECT',
+      'REJECT',
+      'REJECT-DROP',
+      'PASS',
+      'GLOBAL',
+      chainLandingProxyName,
+    };
+
+    final proxyNames = <String>[];
+    final rawProxies = rawConfig['proxies'];
+    if (rawProxies is List) {
+      for (final item in rawProxies) {
+        if (item is Map) {
+          final name = item['name']?.toString().trim() ?? '';
+          if (name.isNotEmpty && !reservedTargets.contains(name)) {
+            proxyNames.add(name);
+          }
+        }
+      }
+    }
+
+    final groupNames = <String>[];
+    final visibleGroupNames = <String>[];
+    if (customGroups.isNotEmpty) {
+      for (final group in customGroups) {
+        final name = group.name.trim();
+        if (name.isNotEmpty && !reservedTargets.contains(name)) {
+          groupNames.add(name);
+          if (group.hidden != true) {
+            visibleGroupNames.add(name);
+          }
+        }
+      }
+    } else {
+      final rawGroups = rawConfig['proxy-groups'];
+      if (rawGroups is List) {
+        for (final item in rawGroups) {
+          if (item is Map) {
+            final name = item['name']?.toString().trim() ?? '';
+            if (name.isNotEmpty && !reservedTargets.contains(name)) {
+              groupNames.add(name);
+              if (item['hidden'] != true) {
+                visibleGroupNames.add(name);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    final rawProviders = rawConfig['proxy-providers'];
+    final hasProviders =
+        (rawProviders is Map && rawProviders.isNotEmpty) ||
+        customGroups.any((group) => group.use?.isNotEmpty == true);
+    final validTargets = {...proxyNames, ...groupNames};
+
+    bool isUsableTarget(String? candidate) {
+      final trimmed = candidate?.trim() ?? '';
+      if (trimmed.isEmpty || reservedTargets.contains(trimmed)) {
+        return false;
+      }
+      return validTargets.contains(trimmed) || hasProviders;
+    }
+
+    String? frontTarget;
+    if (isUsableTarget(chainConfig.frontProxy)) {
+      frontTarget = chainConfig.frontProxy!.trim();
+    } else if (isUsableTarget(selectedGlobal)) {
+      frontTarget = selectedGlobal!.trim();
+    } else if (visibleGroupNames.isNotEmpty) {
+      frontTarget = visibleGroupNames.first;
+    } else if (groupNames.isNotEmpty) {
+      frontTarget = groupNames.first;
+    } else if (proxyNames.isNotEmpty) {
+      frontTarget = proxyNames.first;
+    }
+
+    if (frontTarget == null || frontTarget.isEmpty) {
+      commonPrint.log(
+        'chain proxy skipped: no valid front proxy target found',
+        logLevel: LogLevel.warning,
+      );
+      return (applied: false, customGroups: customGroups);
+    }
+
+    final landingMap = chainConfig.buildClashProxyMap(frontTarget);
+    final updatedProxies = <dynamic>[
+      if (rawProxies is List)
+        for (final item in rawProxies)
+          if (item is! Map || item['name']?.toString() != chainLandingProxyName)
+            item,
+      landingMap,
+    ];
+    rawConfig['proxies'] = updatedProxies;
+
+    var updatedCustomGroups = customGroups;
+    if (customGroups.isNotEmpty) {
+      updatedCustomGroups = [
+        for (final group in customGroups)
+          if (group.name == GroupName.GLOBAL.name &&
+              !(group.proxies?.contains(chainLandingProxyName) ?? false))
+            group.copyWith(
+              proxies: [...?group.proxies, chainLandingProxyName],
+            )
+          else
+            group,
+      ];
+    } else if (rawConfig['proxy-groups'] case final List rawGroups) {
+      final updatedGroups = <dynamic>[];
+      for (final item in rawGroups) {
+        if (item is Map && item['name']?.toString() == GroupName.GLOBAL.name) {
+          final groupMap = Map<String, dynamic>.from(item);
+          final existingProxies = groupMap['proxies'] is List
+              ? List<dynamic>.from(groupMap['proxies'] as List)
+              : <dynamic>[];
+          if (!existingProxies.contains(chainLandingProxyName)) {
+            existingProxies.add(chainLandingProxyName);
+          }
+          groupMap['proxies'] = existingProxies;
+          updatedGroups.add(groupMap);
+        } else {
+          updatedGroups.add(item);
+        }
+      }
+      rawConfig['proxy-groups'] = updatedGroups;
+    }
+
+    return (applied: true, customGroups: updatedCustomGroups);
   }
 
   Future<Set<String>> _outboundNamesOf(int profileId, String digest) async {
@@ -857,13 +1032,23 @@ class SetupAction extends _$SetupAction {
       return getProfile(setupState: state, patchConfig: realPatchConfig);
     }, title: 'build profile');
     final profileFailed = realProfile == null;
-    final setupParams = _setupParams.copyWith(base: realProfile?.base);
+    final baseSetupParams = _setupParams.copyWith(base: realProfile?.base);
+    final setupParams = realProfile?.chainApplied == true
+        ? baseSetupParams.copyWith(
+            selectedMap: {
+              ...baseSetupParams.selectedMap,
+              GroupName.GLOBAL.name: chainLandingProxyName,
+            },
+          )
+        : baseSetupParams;
+    final chainConfig = ref.read(chainProxyProvider);
     final inputs = switch (setupState) {
       final state? when !profileFailed => (
         state,
         realPatchConfig,
         networkSetting,
         _appliedParams,
+        chainConfig,
       ),
       _ => null,
     };

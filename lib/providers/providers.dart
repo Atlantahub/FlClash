@@ -1,5 +1,6 @@
 export 'action.dart';
 export 'app.dart';
+export 'chain_proxy.dart';
 export 'config.dart';
 export 'core.dart';
 export 'database.dart';

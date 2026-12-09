@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/shapes/shapes.dart';
 
 import 'card.dart';
+import 'chain_proxy_section.dart';
 import 'connections_table.dart';
 
 const _stackedIcons = 4;
@@ -254,6 +255,14 @@ class ProxyGroupsCard extends ConsumerWidget {
                 ),
                 Expanded(child: tiles),
               ],
+              Padding(
+                padding: EdgeInsets.only(bottom: padding.bottom),
+                child: ChainProxySection(
+                  compact: compact,
+                  scale: scale,
+                  availableHeight: constraints.maxHeight,
+                ),
+              ),
             ],
           );
         },
@@ -552,6 +561,8 @@ class ProxyGroupsSummaryCard extends ConsumerWidget {
             )
           else
             figure,
+          const SizedBox(height: 12),
+          const ChainProxySection(compact: true, scale: 1),
         ],
       ),
     );

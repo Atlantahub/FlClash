@@ -179,6 +179,42 @@ class Preferences {
     await sharedPreferencesIns?.setString(bootRecordKey, json.encode(record));
   }
 
+  Future<Map<String, Object?>?> getChainProxyConfig() async {
+    try {
+      final sharedPreferencesIns = await _store.value;
+      final raw = sharedPreferencesIns?.getString(chainProxyConfigKey);
+      if (raw == null) {
+        return null;
+      }
+      final decoded = json.decode(raw);
+      if (decoded is Map<String, Object?>) {
+        return decoded;
+      }
+      if (decoded is Map) {
+        return decoded.map((key, value) => MapEntry(key.toString(), value));
+      }
+      return null;
+    } catch (e) {
+      commonPrint.log(
+        'getChainProxyConfig error ${e.toString()}',
+        logLevel: LogLevel.warning,
+      );
+      return null;
+    }
+  }
+
+  Future<void> saveChainProxyConfig(Map<String, Object?>? configMap) async {
+    final sharedPreferencesIns = await _store.value;
+    if (configMap == null) {
+      await sharedPreferencesIns?.remove(chainProxyConfigKey);
+      return;
+    }
+    await sharedPreferencesIns?.setString(
+      chainProxyConfigKey,
+      json.encode(configMap),
+    );
+  }
+
   Future<void> clearPreferences() async {
     final sharedPreferencesIns = await _store.value;
     await sharedPreferencesIns?.clear();
