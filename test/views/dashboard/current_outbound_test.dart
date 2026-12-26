@@ -17,7 +17,6 @@ import 'package:fl_clash/views/dashboard/widgets/card.dart';
 import 'package:fl_clash/views/dashboard/widgets/current_outbound.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -151,16 +150,10 @@ void _useTallView(WidgetTester tester) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
-Finder _clover() => find.ancestor(
-  of: find.byType(ShapeBadge),
+Finder _countryBadge() => find.descendant(
+  of: find.byTooltip('Retry'),
   matching: find.byWidgetPredicate((widget) => widget is PressRegion),
 );
-
-double _cloverTurn(WidgetTester tester) => tester
-    .widget<ShapeBadge>(
-      find.descendant(of: _clover(), matching: find.byType(ShapeBadge)),
-    )
-    .rotation;
 
 DashboardChip _chip(WidgetTester tester, String label) =>
     tester.widget<DashboardChip>(
@@ -275,18 +268,17 @@ void main() {
 
       expect(find.byType(SkeletonPill), findsNWidgets(3));
       expect(find.byType(SkeletonText), findsOneWidget);
-      expect(tester.widget<PressRegion>(_clover()).onTap, isNull);
-      final turn = _cloverTurn(tester);
+      expect(tester.widget<PressRegion>(_countryBadge()).onTap, isNull);
+      expect(find.byGlyph(AppGlyphs.refresh), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 300));
-      expect(_cloverTurn(tester), isNot(turn));
 
       quality.complete(_residential);
       await tester.pumpAndSettle();
 
       expect(find.byType(SkeletonPill), findsNothing);
       expect(find.text('Residential'), findsOneWidget);
-      expect(_cloverTurn(tester) % (math.pi / 2), closeTo(0, 1e-9));
-      expect(tester.widget<PressRegion>(_clover()).onTap, isNotNull);
+      expect(find.byGlyph(AppGlyphs.refresh), findsNothing);
+      expect(tester.widget<PressRegion>(_countryBadge()).onTap, isNotNull);
     });
 
     testWidgets('checks a failed quality again from its clover', (
@@ -617,17 +609,13 @@ void main() {
       expect(find.byGlyph(AppGlyphs.wifiOff), findsOneWidget);
     });
 
-    testWidgets('swells under a press and on glass bends within its shape', (
+    testWidgets('swells under a press with elastic motion', (
       tester,
     ) async {
       container = containerWith();
       container.read(runTimeProvider.notifier).value = 1;
-      await pumpCard(tester, glass: true);
+      await pumpCard(tester);
       await tester.pumpAndSettle();
-      final glass = tester.widget<LiquidGlass>(
-        find.descendant(of: startButton(), matching: find.byType(LiquidGlass)),
-      );
-      expect(glass.clipper, isNotNull);
 
       final press = find.descendant(
         of: startButton(),

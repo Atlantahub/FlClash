@@ -91,7 +91,7 @@ class Migration {
 
   /// One-off setting changes for upgrades, apart from [currentVersion], which
   /// backups carry and an older app refuses when it is newer than its own.
-  static const upgradeVersion = 5;
+  static const upgradeVersion = 7;
 
   static const Map<int, Config Function(Config config)> _upgrades = {
     1: _resetThemeColors,
@@ -99,6 +99,8 @@ class Migration {
     3: _followSystemColors,
     4: _turnOffSidebarBlur,
     5: _fixFormerDefaultHosts,
+    6: _adoptKuroPalette,
+    7: _adoptTrackerPalette,
   };
 
   Future<Config> run() async {
@@ -192,6 +194,37 @@ class Migration {
     await _store.setVersion(currentVersion);
     return config;
   }
+}
+
+const _legacyKuroPrimaryColor = 0xFF8561CE;
+
+Config _adoptKuroPalette(Config config) {
+  final theme = config.themeProps;
+  if (!intListEquality.equals(theme.primaryColors, systemPrimaryColors)) {
+    return config;
+  }
+  final wasDefault =
+      theme.primaryColor == systemPrimaryColors.first &&
+      theme.colorStyle == ColorStyle.vivid;
+  return config.copyWith.themeProps(
+    primaryColors: defaultPrimaryColors,
+    primaryColor: wasDefault ? defaultPrimaryColor : theme.primaryColor,
+  );
+}
+
+Config _adoptTrackerPalette(Config config) {
+  final theme = config.themeProps;
+  const legacyDefaultColors = [_legacyKuroPrimaryColor, ...systemPrimaryColors];
+  if (!intListEquality.equals(theme.primaryColors, legacyDefaultColors)) {
+    return config;
+  }
+  final wasLegacyDefault =
+      theme.primaryColor == _legacyKuroPrimaryColor &&
+      theme.colorStyle == ColorStyle.vivid;
+  return config.copyWith.themeProps(
+    primaryColors: defaultPrimaryColors,
+    primaryColor: wasLegacyDefault ? defaultPrimaryColor : theme.primaryColor,
+  );
 }
 
 Config _resetThemeColors(Config config) => config.copyWith(

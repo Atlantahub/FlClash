@@ -36,10 +36,12 @@ void main() {
       if (item.modes.contains(mode)) item.label,
   ];
 
-  test('the desktop sidebar keeps connections right after proxies', () {
+  test('the desktop sidebar keeps traffic after dashboard and connections '
+      'right after proxies', () {
     for (final capturing in [false, true]) {
       expect(labelsFor(NavigationItemMode.desktop, capturing: capturing), [
         PageLabel.dashboard,
+        PageLabel.traffic,
         PageLabel.proxies,
         PageLabel.requests,
         PageLabel.profiles,
@@ -58,10 +60,11 @@ void main() {
     }
   });
 
-  test('requests leaves the tools list for the mobile bar only while HTTP '
+  test('requests swaps with traffic in the mobile bar while HTTP '
       'is captured', () {
     expect(labelsFor(NavigationItemMode.mobile), [
       PageLabel.dashboard,
+      PageLabel.traffic,
       PageLabel.proxies,
       PageLabel.profiles,
       PageLabel.tools,

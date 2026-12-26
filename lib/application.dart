@@ -45,9 +45,7 @@ Widget buildManagerStack({
           ),
         )
       : AndroidManager(child: TileManager(child: state));
-  return AppEnvManager(
-    child: LocaleManager(child: ThemeManager(child: platformState)),
-  );
+  return LocaleManager(child: ThemeManager(child: platformState));
 }
 
 class Application extends ConsumerStatefulWidget {
@@ -170,7 +168,7 @@ class ApplicationState extends ConsumerState<Application> {
               child: child!,
             );
           },
-          title: appName,
+          title: appDisplayName,
           locale: getLocaleForString(locale),
           supportedLocales: AppLocalizations.supportedLocales,
           themeMode: themeProps.themeMode,

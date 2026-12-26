@@ -309,10 +309,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get sendFromPhonePermissionDenied =>
-      'Чтобы получить ссылку с телефона, FlClash нужно разрешение «Устройства поблизости» для доступа к локальной сети. Включите его в настройках приложения.';
+      'Чтобы получить ссылку с телефона, Kuroclash нужно разрешение «Устройства поблизости» для доступа к локальной сети. Включите его в настройках приложения.';
 
   @override
-  String get sendFromPhonePageTitle => 'Отправить ссылку в FlClash';
+  String get sendFromPhonePageTitle => 'Отправить ссылку в Kuroclash';
 
   @override
   String get sendFromPhonePageHint => 'Ссылка на подписку или ссылка на прокси';
@@ -329,7 +329,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get shareQrcodeTip =>
-      'Отсканируйте в FlClash на другом устройстве, чтобы импортировать этот профиль.';
+      'Отсканируйте в Kuroclash на другом устройстве, чтобы импортировать этот профиль.';
 
   @override
   String get qrcodeTooLongTip =>
@@ -1183,7 +1183,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get disclaimerDesc =>
-      'Перед использованием FlClash («Программа») внимательно прочитайте это заявление и убедитесь, что понимаете его. Нажимая «Согласен», вы подтверждаете, что прочитали и поняли изложенное ниже. Если не хотите продолжать, нажмите «Выход».';
+      'Перед использованием Kuroclash («Программа») внимательно прочитайте это заявление и убедитесь, что понимаете его. Нажимая «Согласен», вы подтверждаете, что прочитали и поняли изложенное ниже. Если не хотите продолжать, нажмите «Выход».';
 
   @override
   String get disclaimerSoftwareTitle => 'Характер программы';
@@ -2168,7 +2168,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get helperCorruptTip =>
-      'Служба Helper недоступна, поэтому TUN-режим включить нельзя. Переустановите FlClash.';
+      'Служба Helper недоступна, поэтому TUN-режим включить нельзя. Переустановите Kuroclash.';
 
   @override
   String get tunAuthorizationFailed =>
@@ -2179,12 +2179,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String coreBlockedByPolicyTip(Object code) {
-    return 'Windows отказалась запускать FlClashCore.exe (ошибка $code). Политики контроля приложений, такие как Smart App Control или AppLocker, блокируют неподписанные программы; разрешите FlClash в этой политике или отключите её и повторите попытку.';
+    return 'Windows отказалась запускать FlClashCore.exe (ошибка $code). Политики контроля приложений, такие как Smart App Control или AppLocker, блокируют неподписанные программы; разрешите Kuroclash в этой политике или отключите её и повторите попытку.';
   }
 
   @override
   String get coreBlockedBySmartAppControlTip =>
-      'Smart App Control в Windows заблокировал неподписанный FlClashCore.exe. Откройте Безопасность Windows → Управление приложениями и браузером → Параметры Smart App Control, выберите «Выкл.» и снова запустите FlClash. Повторно включить Smart App Control без переустановки Windows нельзя.';
+      'Smart App Control в Windows заблокировал неподписанный FlClashCore.exe. Откройте Безопасность Windows → Управление приложениями и браузером → Параметры Smart App Control, выберите «Выкл.» и снова запустите Kuroclash. Повторно включить Smart App Control без переустановки Windows нельзя.';
 
   @override
   String get hideFromList => 'Скрыть из списка';
@@ -3033,7 +3033,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get initFailedTip =>
-      'При запуске FlClash произошла ошибка, и работа не может быть продолжена. Скопируйте подробности, чтобы сообщить о проблеме. Если ошибка повторяется, очистка данных обычно позволяет снова запустить приложение.';
+      'При запуске Kuroclash произошла ошибка, и работа не может быть продолжена. Скопируйте подробности, чтобы сообщить о проблеме. Если ошибка повторяется, очистка данных обычно позволяет снова запустить приложение.';
 
   @override
   String get errorDetails => 'Подробности ошибки';
@@ -3646,7 +3646,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get mitmEnableTip =>
-      'FlClash сможет читать всё, что отправляется на расшифровываемые узлы, включая cookie и пароли. Включайте только для узлов, которые нужно перезаписывать.';
+      'Kuroclash сможет читать всё, что отправляется на расшифровываемые узлы, включая cookie и пароли. Включайте только для узлов, которые нужно перезаписывать.';
 
   @override
   String get generateCertificate => 'Создать сертификат';
@@ -3656,7 +3656,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get regenerateCertificateTip =>
-      'Новый сертификат заменит текущий; FlClash по возможности удалит текущий из доверенных корневых сертификатов этого устройства. На каждое другое устройство, доверяющее текущему, нужно установить новый.';
+      'Новый сертификат заменит текущий; Kuroclash по возможности удалит текущий из доверенных корневых сертификатов этого устройства. На каждое другое устройство, доверяющее текущему, нужно установить новый.';
 
   @override
   String get exportCertificate => 'Экспортировать сертификат';
@@ -3769,7 +3769,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String mitmOldSystemCertificateLeftTip(Object name) {
-    return 'Старый сертификат $name всё ещё среди доверенных системных сертификатов. Разрешите FlClash доступ root в менеджере root и создайте сертификат заново или удалите там модуль «FlClash MITM CA» и перезагрузите устройство.';
+    return 'Старый сертификат $name всё ещё среди доверенных системных сертификатов. Разрешите Kuroclash доступ root в менеджере root и создайте сертификат заново или удалите там модуль «FlClash MITM CA» и перезагрузите устройство.';
   }
 
   @override
@@ -3795,14 +3795,14 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get mitmRemoveSystemCertificateTip =>
-      'Сертификат добавлен в систему root-модулем «FlClash MITM CA». Разрешите FlClash доступ root в менеджере root и повторите попытку или удалите там модуль и перезагрузите устройство.';
+      'Сертификат добавлен в систему root-модулем «FlClash MITM CA». Разрешите Kuroclash доступ root в менеджере root и повторите попытку или удалите там модуль и перезагрузите устройство.';
 
   @override
   String get mitmDecryptHost => 'Расшифровывать этот хост';
 
   @override
   String mitmDecryptHostTip(Object host) {
-    return 'Добавить $host в список имён хостов? FlClash сможет читать всё, что на него отправляется, включая cookie и пароли.';
+    return 'Добавить $host в список имён хостов? Kuroclash сможет читать всё, что на него отправляется, включая cookie и пароли.';
   }
 
   @override
@@ -3950,7 +3950,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get mitmSkipDeviceRule =>
-      'Этому правилу нужны сведения об устройстве или сети, которые FlClash не может получить';
+      'Этому правилу нужны сведения об устройстве или сети, которые Kuroclash не может получить';
 
   @override
   String get mitmSkipRequirement =>
@@ -3958,7 +3958,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get mitmSkipManagedCa =>
-      'Сертификатом ЦС управляет FlClash; модуль не может его изменить';
+      'Сертификатом ЦС управляет Kuroclash; модуль не может его изменить';
 
   @override
   String get mitmSkipProxies =>
@@ -3966,11 +3966,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get mitmSkipAppOnly =>
-      'Это функция исходного приложения, которой нет в FlClash';
+      'Это функция исходного приложения, которой нет в Kuroclash';
 
   @override
   String get mitmSkipReflect =>
-      'FlClash не может отправить пакеты обратно отправителю';
+      'Kuroclash не может отправить пакеты обратно отправителю';
 
   @override
   String get mitmSkipConditional => 'Условные перезаписи не поддерживаются';
@@ -4129,7 +4129,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get updateRestartTip =>
-      'FlClash закроется для установки обновления и снова откроется после завершения.';
+      'Kuroclash закроется для установки обновления и снова откроется после завершения.';
 
   @override
   String get updateDownloadFailed => 'Не удалось загрузить обновление.';
@@ -4285,4 +4285,145 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get httpConditionTip =>
       'Условия по одному полю объединяются через «или», по разным полям — через «и».';
+
+  @override
+  String get trafficTracker => 'Трафик';
+
+  @override
+  String get trafficTrackerBrand => 'Proxy Traffic Tracker';
+
+  @override
+  String get trafficOverview => 'Обзор';
+
+  @override
+  String get directCandidates => 'Кандидаты Direct';
+
+  @override
+  String get savingsTracker => 'Экономия';
+
+  @override
+  String get collectingTraffic => 'Сбор данных';
+
+  @override
+  String get standbyTraffic => 'Ожидание';
+
+  @override
+  String get howToUse => 'Справка';
+
+  @override
+  String get trafficRangeHour => '1 час';
+
+  @override
+  String get trafficRange24h => '24 часа';
+
+  @override
+  String get trafficRange3d => '3 дня';
+
+  @override
+  String get trafficRange7d => '7 дней';
+
+  @override
+  String get trafficRange30d => '30 дней';
+
+  @override
+  String get exportReport => 'Экспорт';
+
+  @override
+  String sampleSummary(String range, String count) {
+    return '$range · $count выборок';
+  }
+
+  @override
+  String get proxyTraffic => 'Прокси-трафик';
+
+  @override
+  String get directTraffic => 'Прямой трафик';
+
+  @override
+  String get trafficDistribution => 'Распределение';
+
+  @override
+  String get proxyShare => 'Доля прокси';
+
+  @override
+  String get proxyTrafficShare => 'Доля прокси-трафика';
+
+  @override
+  String get searchDomain => 'Поиск доменов';
+
+  @override
+  String get searchApp => 'Поиск приложений';
+
+  @override
+  String get searchRule => 'Поиск правил';
+
+  @override
+  String get ruleAddedBadge => 'Добавлено';
+
+  @override
+  String ruleAddedWithTarget(String target) {
+    return 'Добавлено · $target';
+  }
+
+  @override
+  String get addDirectRule => 'В Direct';
+
+  @override
+  String get removeQuickRule => 'Удалить';
+
+  @override
+  String get actionsColumn => 'Действие';
+
+  @override
+  String get quickRuleDirect => 'Напрямую (DIRECT)';
+
+  @override
+  String get quickRuleReject => 'Блокировать (REJECT)';
+
+  @override
+  String quickRuleTarget(String target) {
+    return 'Через $target';
+  }
+
+  @override
+  String quickRuleSuffix(String domain) {
+    return 'Суффикс домена ($domain)';
+  }
+
+  @override
+  String quickRuleExact(String domain) {
+    return 'Точное совпадение ($domain)';
+  }
+
+  @override
+  String get directCandidateHint =>
+      'Домены с высоким прокси-трафиком для прямого маршрута или отдельных правил';
+
+  @override
+  String get addTopDirectRules => 'Топ-5 в Direct';
+
+  @override
+  String get savedProxyTraffic => 'Сэкономлено прокси-трафика';
+
+  @override
+  String activeDirectRulesCount(String count) {
+    return 'Активно прямых правил: $count';
+  }
+
+  @override
+  String get trafficTrackerGuideDesc =>
+      'Отслеживает трафик соединений по периодам. Позволяет в один клик добавлять домены, IP или приложения в правила маршрутизации с мгновенным применением.';
+
+  @override
+  String get noTrafficRecords => 'Нет данных о трафике за выбранный период';
+
+  @override
+  String quickRuleAppliedTip(String rule) {
+    return 'Правило добавлено: $rule';
+  }
+
+  @override
+  String quickRuleRemovedTip(String target) {
+    return 'Правило удалено: $target';
+  }
 }

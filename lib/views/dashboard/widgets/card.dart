@@ -14,16 +14,16 @@ import 'package:prism_ui/prism_ui.dart';
 
 EdgeInsets dashboardCardPadding(DashboardDensity density) => switch (density) {
   DashboardDensity.standard => const EdgeInsets.symmetric(
-    horizontal: 22,
-    vertical: 20,
-  ),
-  DashboardDensity.compact => const EdgeInsets.symmetric(
-    horizontal: 20,
-    vertical: 16,
-  ),
-  DashboardDensity.mobile => const EdgeInsets.symmetric(
     horizontal: 20,
     vertical: 18,
+  ),
+  DashboardDensity.compact => const EdgeInsets.symmetric(
+    horizontal: 18,
+    vertical: 14,
+  ),
+  DashboardDensity.mobile => const EdgeInsets.symmetric(
+    horizontal: 18,
+    vertical: 16,
   ),
 };
 
@@ -63,13 +63,17 @@ class DashboardCard extends StatelessWidget {
       child: child,
     );
     final onTap = this.onTap;
-    final color = DashboardColors.of(context).card;
+    final dashboardColors = DashboardColors.of(context);
+    final color = dashboardColors.card;
+    final effectiveSide = side == BorderSide.none
+        ? BorderSide(color: dashboardColors.subtleBorder, width: 1)
+        : side;
     final card = Container(
       clipBehavior: clipBehavior,
       decoration: ShapeDecoration(color: color, shape: shape),
-      foregroundDecoration: side == BorderSide.none
-          ? null
-          : ShapeDecoration(shape: shape.copyWith(side: side)),
+      foregroundDecoration: ShapeDecoration(
+        shape: shape.copyWith(side: effectiveSide),
+      ),
       child: onTap == null
           ? content
           : PressSurface(
@@ -637,31 +641,30 @@ class DashboardSwitchRow extends StatelessWidget {
         spacing: _gap,
         children: [
           if (showIcon)
-            AnimatedSwitcher(
+            AnimatedContainer(
               duration: context.motionDuration(commonDuration),
-              child: value
-                  ? ShapeBadge(
-                      key: const ValueKey(true),
-                      shape: MaterialShapes.cookie6Sided,
-                      color: colorScheme.primary,
-                      size: iconSize,
-                      child: GlyphIcon(
-                        glyph,
-                        size: glyphSize,
-                        color: colorScheme.onPrimary,
-                      ),
-                    )
-                  : ShapeBadge(
-                      key: const ValueKey(false),
-                      shape: MaterialShapes.circle,
-                      color: colors.card,
-                      size: iconSize,
-                      child: GlyphIcon(
-                        glyph,
-                        size: glyphSize,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
+              width: iconSize,
+              height: iconSize,
+              decoration: BoxDecoration(
+                color: value
+                    ? colors.emeraldPill.withValues(alpha: 0.2)
+                    : colors.card,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: value
+                      ? colors.emeraldPill.withValues(alpha: 0.42)
+                      : colors.subtleBorder,
+                ),
+              ),
+              child: Center(
+                child: GlyphIcon(
+                  glyph,
+                  size: glyphSize,
+                  color: value
+                      ? colorScheme.primary
+                      : colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
           Expanded(
             child: Column(
@@ -764,6 +767,111 @@ class DashboardIconButton extends StatelessWidget {
           onPressed: onPressed,
           icon: GlyphIcon(glyph, size: glyphSize),
         ),
+      ),
+    );
+  }
+}
+
+enum DashboardPillAccent { emerald, ink }
+
+class DashboardPillOption<T> {
+  const DashboardPillOption({
+    required this.value,
+    required this.label,
+    this.glyph,
+    this.badge,
+  });
+
+  final T value;
+  final String label;
+  final Glyph? glyph;
+  final Widget? badge;
+}
+
+class DashboardSegmentedPills<T> extends StatelessWidget {
+  const DashboardSegmentedPills({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+    this.accent = DashboardPillAccent.ink,
+    this.expand = false,
+    this.height = 36,
+    this.wellColor,
+  });
+
+  final List<DashboardPillOption<T>> options;
+  final T selected;
+  final ValueChanged<T> onSelected;
+  final DashboardPillAccent accent;
+  final bool expand;
+  final double height;
+  final Color? wellColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = DashboardColors.of(context);
+    final scheme = context.colorScheme;
+    final (activeBg, activeFg) = switch (accent) {
+      DashboardPillAccent.emerald => (colors.emeraldPill, colors.onEmeraldPill),
+      DashboardPillAccent.ink => (colors.inkPill, colors.onInkPill),
+    };
+    Widget buildItem(DashboardPillOption<T> option) {
+      final isSelected = option.value == selected;
+      final fg = isSelected ? activeFg : scheme.onSurfaceVariant;
+      final pill = PressRegion(
+        onTap: () => onSelected(option.value),
+        shape: AppShape.full,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOutCubic,
+          height: height - 6,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: isSelected ? activeBg : const Color(0x00000000),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 6,
+            children: [
+              if (option.glyph case final glyph?)
+                GlyphIcon(glyph, size: 15, color: fg),
+              Flexible(
+                child: Text(
+                  option.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyle.footnote
+                      .of(context, emphasized: true)
+                      .copyWith(color: fg),
+                ),
+              ),
+              if (option.badge case final badge?)
+                DefaultTextStyle.merge(
+                  style: TextStyle(color: fg),
+                  child: badge,
+                ),
+            ],
+          ),
+        ),
+      );
+      return expand ? Expanded(child: pill) : pill;
+    }
+
+    return Container(
+      height: height,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: wellColor ?? colors.pillWell,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: colors.subtleBorder),
+      ),
+      child: Row(
+        mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+        spacing: 2,
+        children: [for (final option in options) buildItem(option)],
       ),
     );
   }

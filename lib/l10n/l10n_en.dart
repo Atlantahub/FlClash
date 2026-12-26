@@ -307,10 +307,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sendFromPhonePermissionDenied =>
-      'Receiving a link from your phone needs the Nearby devices permission, which lets FlClash reach the local network. Turn it on in the app\'s settings.';
+      'Receiving a link from your phone needs the Nearby devices permission, which lets Kuroclash reach the local network. Turn it on in the app\'s settings.';
 
   @override
-  String get sendFromPhonePageTitle => 'Send a link to FlClash';
+  String get sendFromPhonePageTitle => 'Send a link to Kuroclash';
 
   @override
   String get sendFromPhonePageHint => 'Subscription link or proxy share link';
@@ -327,7 +327,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shareQrcodeTip =>
-      'Scan with FlClash on another device to import this profile.';
+      'Scan with Kuroclash on another device to import this profile.';
 
   @override
   String get qrcodeTooLongTip =>
@@ -1182,7 +1182,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get disclaimerDesc =>
-      'Before using FlClash (\"the Software\"), please read this statement carefully and make sure you understand it. Tapping \"Agree\" means you have read and understood what follows. If you do not want to continue, tap \"Exit\".';
+      'Before using Kuroclash (\"the Software\"), please read this statement carefully and make sure you understand it. Tapping \"Agree\" means you have read and understood what follows. If you do not want to continue, tap \"Exit\".';
 
   @override
   String get disclaimerSoftwareTitle => 'Nature of the software';
@@ -2170,7 +2170,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helperCorruptTip =>
-      'Helper service unavailable; TUN mode cannot be enabled. Reinstall FlClash to restore it.';
+      'Helper service unavailable; TUN mode cannot be enabled. Reinstall Kuroclash to restore it.';
 
   @override
   String get tunAuthorizationFailed =>
@@ -2181,12 +2181,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String coreBlockedByPolicyTip(Object code) {
-    return 'Windows refused to run FlClashCore.exe (error $code). An app control policy such as Smart App Control or AppLocker blocks unsigned programs; allow FlClash in that policy or turn it off, then try again.';
+    return 'Windows refused to run FlClashCore.exe (error $code). An app control policy such as Smart App Control or AppLocker blocks unsigned programs; allow Kuroclash in that policy or turn it off, then try again.';
   }
 
   @override
   String get coreBlockedBySmartAppControlTip =>
-      'Windows Smart App Control blocked FlClashCore.exe because it is not signed. Open Windows Security → App & browser control → Smart App Control settings, choose Off, then start FlClash again. Smart App Control cannot be turned back on without reinstalling Windows.';
+      'Windows Smart App Control blocked FlClashCore.exe because it is not signed. Open Windows Security → App & browser control → Smart App Control settings, choose Off, then start Kuroclash again. Smart App Control cannot be turned back on without reinstalling Windows.';
 
   @override
   String get hideFromList => 'Hide from list';
@@ -3020,7 +3020,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get initFailedTip =>
-      'FlClash ran into an error while starting and can\'t continue. Copy the details to report the problem. If it keeps happening, clearing the data usually lets the app start again.';
+      'Kuroclash ran into an error while starting and can\'t continue. Copy the details to report the problem. If it keeps happening, clearing the data usually lets the app start again.';
 
   @override
   String get errorDetails => 'Error details';
@@ -3648,7 +3648,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mitmEnableTip =>
-      'FlClash will be able to read everything sent to the decrypted hosts, cookies and passwords included. Turn this on only for hosts you mean to rewrite.';
+      'Kuroclash will be able to read everything sent to the decrypted hosts, cookies and passwords included. Turn this on only for hosts you mean to rewrite.';
 
   @override
   String get generateCertificate => 'Generate certificate';
@@ -3658,7 +3658,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get regenerateCertificateTip =>
-      'The new certificate replaces the current one, which FlClash takes out of this device\'s trusted roots where it can. Every other device that trusts the current one has to install the new one.';
+      'The new certificate replaces the current one, which Kuroclash takes out of this device\'s trusted roots where it can. Every other device that trusts the current one has to install the new one.';
 
   @override
   String get exportCertificate => 'Export certificate';
@@ -3771,7 +3771,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String mitmOldSystemCertificateLeftTip(Object name) {
-    return 'The old certificate, $name, is still among the system\'s trusted CAs. Allow FlClash root access in your root manager and regenerate, or remove the FlClash MITM CA module there and restart.';
+    return 'The old certificate, $name, is still among the system\'s trusted CAs. Allow Kuroclash root access in your root manager and regenerate, or remove the FlClash MITM CA module there and restart.';
   }
 
   @override
@@ -3797,14 +3797,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mitmRemoveSystemCertificateTip =>
-      'The FlClash MITM CA root module added the certificate to the system. Allow FlClash root access in your root manager and try again, or remove the module there and restart.';
+      'The FlClash MITM CA root module added the certificate to the system. Allow Kuroclash root access in your root manager and try again, or remove the module there and restart.';
 
   @override
   String get mitmDecryptHost => 'Decrypt this host';
 
   @override
   String mitmDecryptHostTip(Object host) {
-    return 'Add $host to the hostname list? FlClash can then read what is sent to it, cookies and passwords included.';
+    return 'Add $host to the hostname list? Kuroclash can then read what is sent to it, cookies and passwords included.';
   }
 
   @override
@@ -3895,7 +3895,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String mitmClientSourceRisk(Object addresses) {
-    return 'It decrypts only for these clients: $addresses. With TUN on, this device\'s apps reach FlClash from the TUN\'s address, so they may be left out.';
+    return 'It decrypts only for these clients: $addresses. With TUN on, this device\'s apps reach Kuroclash from the TUN\'s address, so they may be left out.';
   }
 
   @override
@@ -3952,7 +3952,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mitmSkipDeviceRule =>
-      'This rule needs device or network details FlClash cannot read';
+      'This rule needs device or network details Kuroclash cannot read';
 
   @override
   String get mitmSkipRequirement =>
@@ -3960,7 +3960,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mitmSkipManagedCa =>
-      'FlClash manages the CA certificate; a module cannot change it';
+      'Kuroclash manages the CA certificate; a module cannot change it';
 
   @override
   String get mitmSkipProxies =>
@@ -3968,11 +3968,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mitmSkipAppOnly =>
-      'A feature of the app this was written for that FlClash does not have';
+      'A feature of the app this was written for that Kuroclash does not have';
 
   @override
   String get mitmSkipReflect =>
-      'FlClash cannot send packets back to their sender';
+      'Kuroclash cannot send packets back to their sender';
 
   @override
   String get mitmSkipConditional => 'Conditional rewrites are not supported';
@@ -4130,7 +4130,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateRestartTip =>
-      'FlClash closes to install the update and opens again when it is done.';
+      'Kuroclash closes to install the update and opens again when it is done.';
 
   @override
   String get updateDownloadFailed => 'The update could not be downloaded.';
@@ -4288,4 +4288,145 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get httpConditionTip =>
       'Conditions on one field match any of them, on different fields all.';
+
+  @override
+  String get trafficTracker => 'Traffic Data';
+
+  @override
+  String get trafficTrackerBrand => 'Proxy Traffic Tracker';
+
+  @override
+  String get trafficOverview => 'Overview';
+
+  @override
+  String get directCandidates => 'Direct Candidates';
+
+  @override
+  String get savingsTracker => 'Savings';
+
+  @override
+  String get collectingTraffic => 'Collecting';
+
+  @override
+  String get standbyTraffic => 'Standby';
+
+  @override
+  String get howToUse => 'How to Use';
+
+  @override
+  String get trafficRangeHour => '1 Hour';
+
+  @override
+  String get trafficRange24h => '24 Hours';
+
+  @override
+  String get trafficRange3d => '3 Days';
+
+  @override
+  String get trafficRange7d => '7 Days';
+
+  @override
+  String get trafficRange30d => '30 Days';
+
+  @override
+  String get exportReport => 'Export';
+
+  @override
+  String sampleSummary(String range, String count) {
+    return '$range · $count samples';
+  }
+
+  @override
+  String get proxyTraffic => 'Proxy Traffic';
+
+  @override
+  String get directTraffic => 'Direct Traffic';
+
+  @override
+  String get trafficDistribution => 'Traffic Distribution';
+
+  @override
+  String get proxyShare => 'Proxy Share';
+
+  @override
+  String get proxyTrafficShare => 'Proxy Share';
+
+  @override
+  String get searchDomain => 'Search domains';
+
+  @override
+  String get searchApp => 'Search apps';
+
+  @override
+  String get searchRule => 'Search rules';
+
+  @override
+  String get ruleAddedBadge => 'Added';
+
+  @override
+  String ruleAddedWithTarget(String target) {
+    return 'Added · $target';
+  }
+
+  @override
+  String get addDirectRule => 'Add Direct';
+
+  @override
+  String get removeQuickRule => 'Remove';
+
+  @override
+  String get actionsColumn => 'Action';
+
+  @override
+  String get quickRuleDirect => 'Direct (DIRECT)';
+
+  @override
+  String get quickRuleReject => 'Block (REJECT)';
+
+  @override
+  String quickRuleTarget(String target) {
+    return 'Route to $target';
+  }
+
+  @override
+  String quickRuleSuffix(String domain) {
+    return 'Domain suffix ($domain)';
+  }
+
+  @override
+  String quickRuleExact(String domain) {
+    return 'Exact match ($domain)';
+  }
+
+  @override
+  String get directCandidateHint =>
+      'High proxy traffic hosts recommended for direct routing or custom policy rules';
+
+  @override
+  String get addTopDirectRules => 'Add Top 5 Direct';
+
+  @override
+  String get savedProxyTraffic => 'Saved Proxy Traffic';
+
+  @override
+  String activeDirectRulesCount(String count) {
+    return '$count direct rules active';
+  }
+
+  @override
+  String get trafficTrackerGuideDesc =>
+      'Continuously samples live connection traffic across time windows. Add any domain, IP, or app as an override rule (DIRECT, REJECT, or any proxy group) with instant hot-reload, and track proxy traffic saved after direct rules take effect.';
+
+  @override
+  String get noTrafficRecords => 'No traffic samples in this time window';
+
+  @override
+  String quickRuleAppliedTip(String rule) {
+    return 'Rule added: $rule';
+  }
+
+  @override
+  String quickRuleRemovedTip(String target) {
+    return 'Rule removed: $target';
+  }
 }

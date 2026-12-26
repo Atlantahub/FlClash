@@ -117,7 +117,8 @@ void main() {
         .checkUpdateResultHandle(data: release(_bodyWith(_payload)));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('v0.8.96'), findsOneWidget);
+    expect(find.textContaining('FlClash v0.8.96'), findsOneWidget);
+    expect(selfUpdateAsset, isNull);
     expect(find.textContaining('Re-import backups'), findsOneWidget);
     expect(find.textContaining('Override scripts'), findsOneWidget);
     expect(find.textContaining('Breaking changes'), findsOneWidget);

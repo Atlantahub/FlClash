@@ -47,6 +47,9 @@ jobs:
       - name: Analyze
         run: flutter analyze --no-fatal-infos
 
+      - name: Run Direct & Chain Proxy Tests
+        run: flutter test test/models/chain_proxy_test.dart test/views/dashboard/proxy_groups_card_test.dart test/views/dashboard/layout_test.dart test/providers/common_action_test.dart
+
   build-windows:
     name: Build Windows
     needs: [ analyze ]
@@ -99,11 +102,11 @@ jobs:
           echo "$CA_BUNDLE_SHA256  $bundle" | sha256sum -c -
 
       - name: Package Windows
-        run: dart tool/package.dart windows -v
+        run: dart -DRELEASE_FILE_PREFIX=Kuroclash tool/package.dart windows --env stable -v
 
       - name: Upload Windows Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FlClash-windows-chain-proxy
+          name: Kuroclash-windows
           path: ./dist
           overwrite: true

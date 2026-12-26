@@ -41,6 +41,7 @@ class TestApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = PrismApp(
+      debugShowCheckedModeBanner: false,
       navigatorKey: includeNavigatorKey ? globalState.navigatorKey : null,
       locale: locale,
       theme: theme,

@@ -9,6 +9,8 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/widgets.dart';
 
+const appDisplayName = 'Kuroclash';
+// Stable identifier for WebDAV, the TUN device and login items.
 const appName = 'FlClash';
 const appHelperService = 'FlClashHelperService';
 const coreManifestName = 'manifest.json';
@@ -138,6 +140,7 @@ const systemDnsRecordKey = 'system_dns_record';
 const bootRecordKey = 'boot_record';
 const appliedConfigMd5Key = 'applied_config_md5';
 const chainProxyConfigKey = 'chain_proxy_config';
+const directProxyConfigKey = 'direct_proxy_config';
 const repository = 'chen08209/FlClash';
 const maxMobileWidth = 600;
 const maxLaptopWidth = 840;
@@ -181,7 +184,7 @@ const proxiesListStoreKey = PageStorageKey<String>('proxies_list');
 const toolsStoreKey = PageStorageKey<String>('tools');
 const profilesStoreKey = PageStorageKey<String>('profiles');
 
-const defaultPrimaryColor = 0xFF007AFF;
+const defaultPrimaryColor = 0xFF289844;
 
 const maxLogsLength = 5000;
 const maxRequestsLength = 2000;
@@ -191,10 +194,8 @@ const pausedMaxDnsQueriesLength = maxDnsQueriesLength * 2;
 
 const trafficSampleLength = 30;
 
-// iOS 27's system colors but the deeper blue of earlier iOS, in the order of the
-// macOS accent colors.
-const defaultPrimaryColors = [
-  defaultPrimaryColor,
+const systemPrimaryColors = [
+  0xFF007AFF,
   0xFFCB30E0,
   0xFFFF2D55,
   0xFFFF383C,
@@ -203,6 +204,8 @@ const defaultPrimaryColors = [
   0xFF34C759,
   0xFF8E8E93,
 ];
+
+const defaultPrimaryColors = [defaultPrimaryColor, ...systemPrimaryColors];
 
 const scriptTemplate = '''
 const main = (config) => {

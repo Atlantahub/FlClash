@@ -36,12 +36,16 @@ final class UpdateReady extends UpdateDownload {
 }
 
 @visibleForTesting
-SelfUpdateAsset? Function() resolveSelfUpdateAsset = () => selfUpdateAssetFor(
-  Abi.current(),
-  replaceable: system.isWindows
-      ? isInstalledWindowsBuild
-      : macosAppUpdate?.canReplace ?? false,
-);
+SelfUpdateAsset? Function() resolveSelfUpdateAsset = () {
+  // Installing an upstream binary would replace this fork and its features.
+  if (repository.split('/').last != appDisplayName) return null;
+  return selfUpdateAssetFor(
+    Abi.current(),
+    replaceable: system.isWindows
+        ? isInstalledWindowsBuild
+        : macosAppUpdate?.canReplace ?? false,
+  );
+};
 
 final MacosAppUpdate? macosAppUpdate = switch (system.isMacOS
     ? appBundleOf(Platform.resolvedExecutable)

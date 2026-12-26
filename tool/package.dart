@@ -28,7 +28,7 @@ ArgParser createPackageArgParser() {
   return ArgParser()
     ..addOption(
       'env',
-      defaultsTo: 'pre',
+      defaultsTo: 'stable',
       allowed: ['dev', 'pre', 'stable'],
       help: 'Application environment, written to env.json as APP_ENV.',
     )
@@ -49,7 +49,7 @@ ArgParser createPackageArgParser() {
       'tag',
       help:
           'Release tag the build is named after; defaults to the v* tag on '
-          'HEAD, else a nightly name.',
+          'HEAD, then the pubspec version for stable builds or a nightly name.',
     )
     ..addOption('out', defaultsTo: 'dist', help: 'Output directory.')
     ..addFlag(
@@ -269,7 +269,11 @@ Future<int> _package(ArgResults results) async {
           host: os == host ? hostArch() : null,
           dryRun: dryRun,
         );
-  final resolved = await resolveVersion(root, tag: results['tag'] as String?);
+  final resolved = await resolveVersion(
+    root,
+    tag: results['tag'] as String?,
+    stable: env == 'stable',
+  );
   final context = PackageContext(
     root: root,
     os: os,

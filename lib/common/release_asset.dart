@@ -2,7 +2,10 @@
 import 'dart:convert';
 import 'dart:ffi' show Abi;
 
-const releaseFilePrefix = 'FlClash';
+const releaseFilePrefix = String.fromEnvironment(
+  'RELEASE_FILE_PREFIX',
+  defaultValue: 'FlClash',
+);
 
 enum ReleaseLine { dev, rs }
 

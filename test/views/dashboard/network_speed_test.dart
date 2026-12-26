@@ -98,7 +98,7 @@ void main() {
     await teardownCard(tester);
   });
 
-  testWidgets('a phone tile keeps its ratio and charts under its title', (
+  testWidgets('a phone tile keeps its ratio and charts below the total', (
     tester,
   ) async {
     await pumpCard(tester, const NetworkSpeedCard());
@@ -111,10 +111,10 @@ void main() {
       final chart = tester.getRect(
         find.descendant(of: tile, matching: find.byType(LineChart)),
       );
-      final title = tester.getRect(
-        find.descendant(of: tile, matching: find.text(label)),
+      final total = tester.getRect(
+        find.descendant(of: tile, matching: find.textContaining('Total')),
       );
-      expect(chart.top, greaterThanOrEqualTo(title.bottom));
+      expect(chart.top, greaterThanOrEqualTo(total.bottom));
       expect(chart.bottom, greaterThanOrEqualTo(rect.bottom));
     }
 

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -92,6 +93,242 @@ class _SpeedChart extends StatelessWidget {
       minScale: _minSpeedScale,
       baselineRatio: 1,
       color: direction.colorOf(context),
+    );
+  }
+}
+
+/// Unified desktop throughput card: places download and upload side-by-side
+/// with clean peak/cumulative figures above an inset dual-series pulse chart,
+/// and links directly to the dedicated Traffic Tracker page.
+class UnifiedThroughputCard extends ConsumerWidget {
+  const UnifiedThroughputCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final density = DashboardDensityScope.of(context);
+    final compact = density.isCompact;
+    final colors = DashboardColors.of(context);
+    final scheme = context.colorScheme;
+    final l10n = context.appLocalizations;
+
+    final traffics = ref.watch(trafficsProvider);
+    final total = ref.watch(totalTrafficProvider);
+    final latest = traffics.list.safeLast(const Traffic());
+
+    final downPeak = traffics.list.fold<num>(
+      0,
+      (peak, item) => math.max(peak, item.down),
+    );
+    final upPeak = traffics.list.fold<num>(
+      0,
+      (peak, item) => math.max(peak, item.up),
+    );
+
+    final hasTrafficPage = ref.watch(
+      currentNavigationItemsStateProvider.select(
+        (state) => state.value.any((item) => item.label == PageLabel.traffic),
+      ),
+    );
+
+    return DashboardCard(
+      padding: dashboardCardPadding(density),
+      semanticLabel: l10n.networkSpeed,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            spacing: 8,
+            children: [
+              GlyphIcon(
+                AppGlyphs.speed,
+                size: 18,
+                color: scheme.onSurfaceVariant,
+              ),
+              Expanded(
+                child: Text(
+                  l10n.networkSpeed,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: DashboardText.cardTitle(context),
+                ),
+              ),
+              if (hasTrafficPage)
+                PressRegion(
+                  onTap: () => ref
+                      .read(currentPageLabelProvider.notifier)
+                      .toPage(PageLabel.traffic),
+                  shape: AppShape.full,
+                  child: Container(
+                    height: 26,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(
+                      color: colors.tone,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: colors.subtleBorder),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 5,
+                      children: [
+                        GlyphIcon(
+                          AppGlyphs.trafficTracker,
+                          size: 13.5,
+                          color: scheme.primary,
+                        ),
+                        Text(
+                          PageLabel.traffic.label,
+                          maxLines: 1,
+                          style: AppTextStyle.caption1
+                              .of(context, emphasized: true)
+                              .copyWith(color: scheme.onSurface),
+                        ),
+                        GlyphIcon(
+                          AppGlyphs.chevronForward,
+                          size: 13,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          SizedBox(height: compact ? 8 : 12),
+          IntrinsicHeight(
+            child: Row(
+              children: [
+                Expanded(
+                  child: _ThroughputChannelColumn(
+                    direction: TrafficDirection.download,
+                    currentBytes: latest.down,
+                    peakBytes: downPeak,
+                    totalBytes: total.down,
+                    compact: compact,
+                  ),
+                ),
+                Container(
+                  width: 1,
+                  margin: const EdgeInsets.symmetric(horizontal: 14),
+                  color: colors.divider,
+                ),
+                Expanded(
+                  child: _ThroughputChannelColumn(
+                    direction: TrafficDirection.upload,
+                    currentBytes: latest.up,
+                    peakBytes: upPeak,
+                    totalBytes: total.up,
+                    compact: compact,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: compact ? 8 : 12),
+          Expanded(
+            child: Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: colors.tone,
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(color: colors.subtleBorder),
+              ),
+              padding: const EdgeInsets.fromLTRB(2, 8, 2, 0),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  RepaintBoundary(
+                    child: _SpeedChart(
+                      direction: TrafficDirection.upload,
+                      traffics: traffics,
+                    ),
+                  ),
+                  RepaintBoundary(
+                    child: _SpeedChart(
+                      direction: TrafficDirection.download,
+                      traffics: traffics,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ThroughputChannelColumn extends StatelessWidget {
+  const _ThroughputChannelColumn({
+    required this.direction,
+    required this.currentBytes,
+    required this.peakBytes,
+    required this.totalBytes,
+    required this.compact,
+  });
+
+  final TrafficDirection direction;
+  final num currentBytes;
+  final num peakBytes;
+  final num totalBytes;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.appLocalizations;
+    final colors = DashboardColors.of(context);
+    final isDown = direction == TrafficDirection.download;
+    final dotColor = isDown ? colors.emeraldPill : colors.series2;
+    final show = currentBytes.traffic;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          spacing: 5,
+          children: [
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: dotColor,
+                shape: BoxShape.circle,
+              ),
+            ),
+            Text(
+              direction.labelOf(context),
+              maxLines: 1,
+              style: AppTextStyle.caption1
+                  .of(context, emphasized: true)
+                  .copyWith(color: context.colorScheme.onSurfaceVariant),
+            ),
+            const Spacer(),
+            Flexible(
+              child: Text(
+                l10n.trafficPeak('${dashboardTraffic(peakBytes)}/s'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: DashboardText.label(context),
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: compact ? 3 : 5),
+        _Figure(
+          show: show,
+          unit: _speedUnit(show),
+          style: compact ? AppTextStyle.title2 : AppTextStyle.title1,
+          unitStyle: AppTextStyle.footnote,
+        ),
+        const SizedBox(height: 2),
+        Text(
+          l10n.trafficTotal(dashboardTraffic(totalBytes)),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: DashboardText.label(context),
+        ),
+      ],
     );
   }
 }
@@ -230,8 +467,7 @@ class NetworkSpeedCard extends ConsumerWidget {
   }
 }
 
-/// Keeps one shape at every width, growing only when the text needs more. The
-/// chart fills the tile under the title row, behind the figure and the total.
+/// The chart has its own strip below the numbers, even at large text scales.
 class _SpeedTile extends StatelessWidget {
   const _SpeedTile({
     required this.direction,
@@ -246,7 +482,6 @@ class _SpeedTile extends StatelessWidget {
   final FixedList<Traffic> traffics;
 
   static const _aspectRatio = 1.45;
-  static const _padding = EdgeInsets.fromLTRB(16, 14, 16, 12);
   static const _titleGap = 4.0;
   static const _bleed = 2.0;
 
@@ -254,11 +489,9 @@ class _SpeedTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = direction.glyphColorOf(context);
     final show = speed.traffic;
-    final scale = DashboardDensityScope.scaleOf(context);
-    final chartTop =
-        _padding.top + _titleGap + AppTextStyle.footnote.leading * scale;
     return LayoutBuilder(
       builder: (context, constraints) {
+        final chartHeight = math.max(28.0, constraints.maxWidth * 0.17);
         return Container(
           constraints: BoxConstraints(
             minHeight: constraints.maxWidth / _aspectRatio,
@@ -273,14 +506,14 @@ class _SpeedTile extends StatelessWidget {
               Positioned(
                 left: -_bleed,
                 right: -_bleed,
-                top: chartTop,
+                height: chartHeight + _bleed,
                 bottom: -_bleed,
                 child: RepaintBoundary(
                   child: _SpeedChart(direction: direction, traffics: traffics),
                 ),
               ),
               Padding(
-                padding: _padding,
+                padding: EdgeInsets.fromLTRB(16, 14, 16, chartHeight + 4),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

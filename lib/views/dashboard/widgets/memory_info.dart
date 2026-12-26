@@ -86,6 +86,113 @@ Future<MemorySnapshot> _readSnapshot(WidgetRef ref) async {
   );
 }
 
+/// Compact telemetry pill for the desktop console header: displays live memory
+/// footprint and opens the full [MemoryDetailSheet] on tap.
+class MemoryHeaderPill extends ConsumerStatefulWidget {
+  const MemoryHeaderPill({super.key, @visibleForTesting this.memoryReader});
+
+  final MemoryReader? memoryReader;
+
+  @override
+  ConsumerState<MemoryHeaderPill> createState() => _MemoryHeaderPillState();
+}
+
+class _MemoryHeaderPillState extends ConsumerState<MemoryHeaderPill>
+    with
+        WidgetsBindingObserver,
+        ActivePollingMixin<MemoryHeaderPill>,
+        TrafficBeatMixin<MemoryHeaderPill> {
+  final _memoryStateNotifier = ValueNotifier<MemorySnapshot>(
+    const MemorySnapshot(),
+  );
+  var _detailOpen = false;
+
+  @override
+  Duration get pollInterval => const Duration(seconds: 2);
+
+  @override
+  bool get canPoll => super.canPoll && !_detailOpen;
+
+  @override
+  void dispose() {
+    _memoryStateNotifier.dispose();
+    super.dispose();
+  }
+
+  @override
+  Future<void> poll(PollGuard isCurrent) async {
+    final memory = await _readMemory(ref, widget.memoryReader);
+    if (memory == null || !isCurrent()) {
+      return;
+    }
+    showOnBeat(() => _memoryStateNotifier.value = memory);
+  }
+
+  Future<void> _showDetail() async {
+    if (_detailOpen) return;
+    _detailOpen = true;
+    stopPolling();
+    await showNestedSheet(
+      context,
+      builder: (_) => MemoryDetailSheet(
+        initial: _memoryStateNotifier.value,
+        memoryReader: widget.memoryReader,
+      ),
+    );
+    if (!mounted) return;
+    _detailOpen = false;
+    restartPolling();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = DashboardColors.of(context);
+    final scheme = context.colorScheme;
+    final l10n = context.appLocalizations;
+    return Tooltip(
+      message: l10n.details(l10n.memoryInfo),
+      child: PressRegion(
+        onTap: _showDetail,
+        shape: AppShape.full,
+        child: Container(
+          height: 34,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: colors.card,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: colors.subtleBorder),
+          ),
+          child: ValueListenableBuilder(
+            valueListenable: _memoryStateNotifier,
+            builder: (_, memory, _) {
+              final total = memory.total.traffic;
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 6,
+                children: [
+                  GlyphIcon(
+                    AppGlyphs.memory,
+                    size: 14.5,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  Text(
+                    '${total.value} ${total.unit}',
+                    maxLines: 1,
+                    style: AppTextStyle.caption1
+                        .of(context, emphasized: true)
+                        .toTabular
+                        .copyWith(color: scheme.onSurface),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class MemoryInfo extends ConsumerStatefulWidget {
   final MemoryReader? memoryReader;
 

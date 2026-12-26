@@ -81,16 +81,48 @@ ColorScheme _cachedColorScheme(
   final key = (seedColor, brightness, style, pureBlack);
   final colorScheme =
       _colorSchemes.remove(key) ??
-      seededColorScheme(
-        seedColor: seedColor,
-        brightness: brightness,
-        style: style,
-      ).toPureBlack(pureBlack);
+      _appScheme(seedColor, brightness, style).toPureBlack(pureBlack);
   _colorSchemes[key] = colorScheme;
   if (_colorSchemes.length > _maxCachedColorSchemes) {
     _colorSchemes.remove(_colorSchemes.keys.first);
   }
   return colorScheme;
+}
+
+ColorScheme _appScheme(Color seed, Brightness brightness, ColorStyle style) {
+  final scheme = seededColorScheme(
+    seedColor: seed,
+    brightness: brightness,
+    style: style,
+  );
+  if (seed != const Color(defaultPrimaryColor) || style != ColorStyle.vivid) {
+    return scheme;
+  }
+  final dark = brightness == Brightness.dark;
+  final accent = dark ? const Color(0xFF65CF74) : const Color(0xFF22863A);
+  return scheme.copyWith(
+    primary: accent,
+    surfaceTint: accent,
+    onPrimary: dark ? const Color(0xFF0C2310) : const Color(0xFFFFFFFF),
+    onSurface: dark ? const Color(0xFFF2F3F0) : const Color(0xFF141514),
+    onSurfaceVariant: dark ? const Color(0xFF9CA098) : const Color(0xFF666863),
+    surface: dark ? const Color(0xFF111210) : const Color(0xFFF7F7F4),
+    surfaceDim: dark ? const Color(0xFF111210) : const Color(0xFFE4E4DF),
+    surfaceBright: dark ? const Color(0xFF3A3E38) : const Color(0xFFFFFFFF),
+    surfaceContainerLowest: dark
+        ? const Color(0xFF0B0C0A)
+        : const Color(0xFFFFFFFF),
+    surfaceContainerLow: dark
+        ? const Color(0xFF161815)
+        : const Color(0xFFF7F7F4),
+    surfaceContainer: dark ? const Color(0xFF1B1D1A) : const Color(0xFFF2F2EE),
+    surfaceContainerHigh: dark
+        ? const Color(0xFF242723)
+        : const Color(0xFFEAEAE5),
+    surfaceContainerHighest: dark
+        ? const Color(0xFF2E312C)
+        : const Color(0xFFE3E3DD),
+  );
 }
 
 typedef WindowBlurRequest = ({bool enabled, Brightness brightness, Color tint});

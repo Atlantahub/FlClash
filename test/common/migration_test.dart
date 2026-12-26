@@ -289,6 +289,56 @@ void main() {
         expect((await upgrade(3)).primaryColor, 0xFFFF9500);
       });
 
+      test(
+        'only the previous default palette adopts Kuroclash violet',
+        () async {
+          Future<ThemeProps> upgrade(int? selected, List<int> colors) async {
+            final map = _createConfigMap();
+            (map['themeProps']! as Map<String, Object?>)
+              ..['primaryColor'] = selected
+              ..['primaryColors'] = colors;
+            final store = _FakeMigrationStore(
+              configMap: map,
+              version: Migration.currentVersion,
+              upgradeVersion: 5,
+            );
+            return (await Migration(store: store).run()).themeProps;
+          }
+
+          final previous = systemPrimaryColors.first;
+          final migrated = await upgrade(previous, systemPrimaryColors);
+          expect(migrated.primaryColor, defaultPrimaryColor);
+          expect(migrated.primaryColors, defaultPrimaryColors);
+          expect(
+            (await upgrade(null, systemPrimaryColors)).primaryColor,
+            isNull,
+          );
+          final edited = await upgrade(previous, [previous, 0xFF112233]);
+          expect(edited.primaryColor, previous);
+          expect(edited.primaryColors, [previous, 0xFF112233]);
+        },
+      );
+
+      test(
+        'migrates legacy violet default palette to emerald tracker palette',
+        () async {
+          const legacyViolet = 0xFF8561CE;
+          const legacyColors = [legacyViolet, ...systemPrimaryColors];
+          final map = _createConfigMap();
+          (map['themeProps']! as Map<String, Object?>)
+            ..['primaryColor'] = legacyViolet
+            ..['primaryColors'] = legacyColors;
+          final store = _FakeMigrationStore(
+            configMap: map,
+            version: Migration.currentVersion,
+            upgradeVersion: 6,
+          );
+          final migrated = (await Migration(store: store).run()).themeProps;
+          expect(migrated.primaryColor, defaultPrimaryColor);
+          expect(migrated.primaryColors, defaultPrimaryColors);
+        },
+      );
+
       test('turns off the sidebar blur releases stored unseen, once', () async {
         Future<bool> upgrade(int from) async {
           final configMap = _createConfigMap();

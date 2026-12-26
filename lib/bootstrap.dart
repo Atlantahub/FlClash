@@ -37,7 +37,7 @@ class Bootstrap {
   Future<ProviderContainer> init(int version) async {
     globalState.appEnv = const String.fromEnvironment(
       'APP_ENV',
-      defaultValue: 'pre',
+      defaultValue: 'stable',
     );
     windowPort = window;
     trayPort = appTray;
@@ -132,6 +132,7 @@ class Bootstrap {
     final profiles = await database.profilesDao.query().get();
     container.read(profilesProvider.notifier).reorder(profiles);
     await container.read(chainProxyProvider.notifier).hydrate();
+    await container.read(directProxyProvider.notifier).hydrate();
     loadAppLocalizations(
       getLocaleForString(config.appSettingProps.locale) ??
           WidgetsBinding.instance.platformDispatcher.locale,

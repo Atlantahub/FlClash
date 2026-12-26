@@ -18,36 +18,46 @@ class DashboardColors {
     required this.warn,
     required this.warnContainer,
     required this.onWarnContainer,
+    required this.pillWell,
+    required this.emeraldPill,
+    required this.onEmeraldPill,
+    required this.inkPill,
+    required this.onInkPill,
+    required this.subtleBorder,
+    required this.divider,
   });
 
   factory DashboardColors.of(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final card = SurfaceLevel.card.colorOf(colorScheme);
+    final dark = colorScheme.brightness == Brightness.dark;
+    final card = dark ? const Color(0xFF1B1D1A) : const Color(0xFFFFFFFF);
     return DashboardColors._(
-      page: SurfaceLevel.page.colorOf(colorScheme),
+      page: dark ? const Color(0xFF111210) : const Color(0xFFF2F2EE),
       card: card,
-      tone: SurfaceLevel.block.colorOf(colorScheme),
-      tone2: SurfaceLevel.inset.colorOf(colorScheme),
+      tone: dark ? const Color(0xFF232622) : const Color(0xFFF4F4F0),
+      tone2: dark ? const Color(0xFF2A2E29) : const Color(0xFFEBEBE6),
       track: colorScheme.surfaceContainerHighest,
       thumb: colorScheme.outline,
-      series2: Color.alphaBlend(
-        colorScheme.primary.withValues(alpha: 0.45),
-        card,
-      ),
+      series2: dark ? const Color(0xFF7D827B) : const Color(0xFF8B8E89),
       ok: colorScheme.success,
-      okContainer: colorScheme.successContainer,
-      onOkContainer: colorScheme.onSuccessContainer,
+      okContainer: dark ? const Color(0xFF1D3522) : const Color(0xFFE1F5E4),
+      onOkContainer: dark ? const Color(0xFF7CE08B) : const Color(0xFF155B24),
       warn: colorScheme.warning,
       warnContainer: colorScheme.warningContainer,
       onWarnContainer: colorScheme.onWarningContainer,
+      pillWell: dark ? const Color(0xFF242723) : const Color(0xFFF0F0EC),
+      emeraldPill: const Color(0xFF65CF74),
+      onEmeraldPill: const Color(0xFF102413),
+      inkPill: dark ? const Color(0xFFF2F3F0) : const Color(0xFF18181B),
+      onInkPill: dark ? const Color(0xFF141514) : const Color(0xFFFFFFFF),
+      subtleBorder: colorScheme.onSurface.withValues(alpha: dark ? 0.08 : 0.055),
+      divider: colorScheme.onSurface.withValues(alpha: dark ? 0.08 : 0.06),
     );
   }
 
   final Color page;
   final Color card;
-
   final Color tone;
-
   final Color tone2;
   final Color track;
   final Color thumb;
@@ -58,6 +68,13 @@ class DashboardColors {
   final Color warn;
   final Color warnContainer;
   final Color onWarnContainer;
+  final Color pillWell;
+  final Color emeraldPill;
+  final Color onEmeraldPill;
+  final Color inkPill;
+  final Color onInkPill;
+  final Color subtleBorder;
+  final Color divider;
 }
 
 /// Values are the design's CSS shadows. A CSS blur is twice its sigma while
@@ -86,9 +103,9 @@ abstract final class DashboardShadows {
       cssBlur <= 1 ? 0 : (cssBlur / 2 - 0.5) / 0.57735;
 
   static final _e1Light = [
-    _shadow(0x0D, 0.5, 1),
-    _shadow(0x0A, 2, 6),
-    _shadow(0x17, 12, 32, -6),
+    _shadow(0x06, 0.5, 1),
+    _shadow(0x07, 2, 8),
+    _shadow(0x0C, 10, 28, -8),
   ];
 
   static final _e1Dark = [_shadow(0x80, 1, 2), _shadow(0x8C, 10, 28, -6)];
@@ -105,13 +122,13 @@ abstract final class DashboardShadows {
 /// Off the [AppCorner] scale: a dashboard card is taller than any other
 /// surface in the app and keeps a larger corner than a sheet.
 abstract final class DashboardCorner {
-  static const desktopCard = 32.0;
-  static const mobileCard = 34.0;
-  static const block = 20.0;
-  static const mobileBlock = 22.0;
-  static const tab = 16.0;
-  static const tableHeader = 12.0;
-  static const badge = 14.0;
+  static const desktopCard = 22.0;
+  static const mobileCard = 22.0;
+  static const block = 14.0;
+  static const mobileBlock = 16.0;
+  static const tab = 12.0;
+  static const tableHeader = 10.0;
+  static const badge = 10.0;
 }
 
 final _groupedFormat = NumberFormat.decimalPattern('en');

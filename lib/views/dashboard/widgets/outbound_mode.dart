@@ -21,6 +21,98 @@ void _changeMode(WidgetRef ref, Mode mode) {
   ref.read(setupActionProvider.notifier).changeMode(mode);
 }
 
+/// Floating white pill bar for the modern desktop console header, styled 1:1
+/// after the Proxy Traffic Tracker top segmented pill switcher.
+class OutboundModeHeaderPills extends ConsumerWidget {
+  const OutboundModeHeaderPills({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(
+      patchClashConfigProvider.select((state) => state.mode),
+    );
+    final colors = DashboardColors.of(context);
+    final scheme = context.colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: colors.subtleBorder),
+        boxShadow: DashboardShadows.e1(context),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 2,
+        children: [
+          for (final item in Mode.values)
+            _HeaderModePill(
+              mode: item,
+              selected: item == mode,
+              colors: colors,
+              inactiveColor: scheme.onSurfaceVariant,
+              onTap: () => _changeMode(ref, item),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeaderModePill extends StatelessWidget {
+  const _HeaderModePill({
+    required this.mode,
+    required this.selected,
+    required this.colors,
+    required this.inactiveColor,
+    required this.onTap,
+  });
+
+  final Mode mode;
+  final bool selected;
+  final DashboardColors colors;
+  final Color inactiveColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected ? colors.onEmeraldPill : inactiveColor;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: mode.label,
+      child: PressRegion(
+        onTap: onTap,
+        shape: AppShape.full,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 170),
+          curve: Curves.easeOutCubic,
+          height: 32,
+          padding: const EdgeInsets.symmetric(horizontal: 15),
+          decoration: BoxDecoration(
+            color: selected ? colors.emeraldPill : const Color(0x00000000),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 6,
+            children: [
+              GlyphIcon(_glyphOf(mode), size: 15, color: fg),
+              Text(
+                mode.label,
+                maxLines: 1,
+                style: AppTextStyle.footnote
+                    .of(context, emphasized: true)
+                    .copyWith(color: fg),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class OutboundModeCard extends ConsumerWidget {
   const OutboundModeCard({super.key});
 

@@ -7,7 +7,7 @@ SHELL := /bin/bash
 ##> ARCH=a,b       package: arm64, armv7, amd64 or universal; another desktop arch only with DRY=1
 ##> FORM=a,b       package: exe, zip, dmg, deb, rpm, appimage or apk
 ##> DRY=1          package: print artifact names and steps, build nothing
-##> APP_ENV=name   package: dev, pre (default) or stable
+##> APP_ENV=name   package: dev, pre or stable (default)
 ##> TAG=vX.Y.Z     package: release tag to name the build after
 ##> DEVICE=id      run: flutter device to run on
 ##> KIND=name      release-plan: pre (default) or stable

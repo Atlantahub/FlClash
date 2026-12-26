@@ -1,5 +1,6 @@
 package com.follow.clash.models
 
+import com.follow.clash.service.models.NotificationParams
 import com.follow.clash.service.models.VpnOptions
 import com.google.gson.JsonObject
 
@@ -8,7 +9,7 @@ data class SharedState(
     val stopTip: String = "Stopping VPN...",
     val localNetworkTip: String =
         "Local network permission denied: using the gvisor stack, LAN is unreachable.",
-    val currentProfileName: String = "FlClash",
+    val currentProfileName: String = NotificationParams.DEFAULT_TITLE,
     val stopText: String = "Stop",
     val onlyStatisticsProxy: Boolean = false,
     val showStopAction: Boolean = true,

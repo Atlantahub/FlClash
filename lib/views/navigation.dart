@@ -20,6 +20,14 @@ class Navigation implements NavigationPort {
         builder: (_) => const DashboardView(),
       ),
       NavigationItem(
+        glyph: AppGlyphs.trafficTracker,
+        label: PageLabel.traffic,
+        builder: (_) => const TrafficTrackerView(),
+        modes: capturing
+            ? [NavigationItemMode.desktop, NavigationItemMode.moreFull]
+            : [NavigationItemMode.desktop, NavigationItemMode.mobile],
+      ),
+      NavigationItem(
         glyph: AppGlyphs.proxies,
         label: PageLabel.proxies,
         builder: (_) => const ProxiesView(),

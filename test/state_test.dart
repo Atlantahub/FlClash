@@ -52,6 +52,35 @@ void main() {
     );
   });
 
+  test(
+    'the tracker theme pairs emerald with readable stone light and dark surfaces',
+    () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      for (final brightness in Brightness.values) {
+        final colors = container.read(
+          genColorSchemeProvider(
+            brightness,
+            color: const Color(defaultPrimaryColor),
+          ),
+        );
+        final dark = brightness == Brightness.dark;
+        expect(colors.primary, Color(dark ? 0xFF65CF74 : 0xFF22863A));
+        double contrast(Color a, Color b) {
+          final x = a.computeLuminance() + 0.05;
+          final y = b.computeLuminance() + 0.05;
+          return x > y ? x / y : y / x;
+        }
+
+        expect(contrast(colors.onPrimary, colors.primary), greaterThan(4.5));
+        expect(
+          contrast(colors.onSurface, colors.surfaceContainer),
+          greaterThan(4.5),
+        );
+      }
+    },
+  );
+
   test('pure black darkens only the dark scheme and keeps surface order', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);

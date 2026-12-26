@@ -9,11 +9,10 @@ import 'package:fl_clash/views/proxies/proxies.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:prism_ui/shapes/shapes.dart';
 
 import 'card.dart';
 import 'chain_proxy_section.dart';
-import 'connections_table.dart';
+import 'current_outbound.dart' show isBuiltinOutbound;
 
 const _stackedIcons = 4;
 
@@ -103,11 +102,29 @@ class _SelectedName extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final name = ref.watch(selectedProxyNameProvider(group.name)) ?? '';
-    return EmojiText(
-      name.isEmpty ? '—' : name,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: DashboardText.label(context),
+    final colors = DashboardColors.of(context);
+    final isBuiltin = isBuiltinOutbound(name);
+    return Row(
+      spacing: 5,
+      children: [
+        if (name.isNotEmpty)
+          Container(
+            width: 5.5,
+            height: 5.5,
+            decoration: BoxDecoration(
+              color: isBuiltin ? colors.series2 : colors.emeraldPill,
+              shape: BoxShape.circle,
+            ),
+          ),
+        Expanded(
+          child: EmojiText(
+            name.isEmpty ? '—' : name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: DashboardText.label(context),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -172,14 +189,22 @@ class _GroupsEmpty extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: 6,
         children: [
-          ShapeBadge(
-            shape: MaterialShapes.cookie9Sided,
-            color: DashboardColors.of(context).tone,
-            size: 64,
-            child: GlyphIcon(
-              AppGlyphs.nodeGroup,
-              size: 26,
-              color: colorScheme.onSurfaceVariant,
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: DashboardColors.of(context).tone,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: DashboardColors.of(context).subtleBorder,
+              ),
+            ),
+            child: Center(
+              child: GlyphIcon(
+                AppGlyphs.nodeGroup,
+                size: 24,
+                color: colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           const SizedBox(height: 6),
@@ -223,11 +248,18 @@ class ProxyGroupsCard extends ConsumerWidget {
     final padding = dashboardCardPadding(density);
     final tileHeight = (compact ? 52 : 60) * scale;
     final tileGap = compact ? 6.0 : 8.0;
+    const footerGap = 6.0;
     return DashboardCard(
       semanticLabel: context.appLocalizations.proxyGroup,
       padding: padding.copyWith(bottom: 0),
       child: LayoutBuilder(
         builder: (context, constraints) {
+          final headerGap = (compact ? 8.0 : 12.0) * scale;
+          final tileTop = DashboardCardHeader.height * scale + headerGap;
+          final footerHeight =
+              footerGap + CustomProxySection.height * scale + padding.bottom;
+          final chainInHeader =
+              constraints.maxHeight < tileTop + tileHeight + footerHeight;
           final tiles = _GroupTiles(
             groups: groups,
             columns: _GroupTiles.columnsFor(
@@ -237,32 +269,39 @@ class ProxyGroupsCard extends ConsumerWidget {
             ),
             height: tileHeight,
             gap: tileGap,
-            iconSize: tileHeight - _blockInset * 2,
-            bottom: padding.bottom,
+            bottom: chainInHeader ? padding.bottom : 0,
           );
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _GroupsHeader(groups: groups, count: true),
+              _GroupsHeader(
+                groups: groups,
+                count: true,
+                chainInHeader: chainInHeader,
+              ),
               if (groups.isEmpty)
-                const Expanded(child: _GroupsEmpty(fit: true))
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, room) => room.maxHeight < 140 * scale
+                        ? const Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: _GroupsEmptySummary(),
+                          )
+                        : const _GroupsEmpty(fit: true),
+                  ),
+                )
               else ...[
-                SizedBox(
-                  height:
-                      connectionsTableTop(density, scale) -
-                      padding.top -
-                      DashboardCardHeader.height * scale,
-                ),
+                SizedBox(height: headerGap),
                 Expanded(child: tiles),
               ],
-              Padding(
-                padding: EdgeInsets.only(bottom: padding.bottom),
-                child: ChainProxySection(
-                  compact: compact,
-                  scale: scale,
-                  availableHeight: constraints.maxHeight,
+              if (!chainInHeader)
+                Padding(
+                  padding: EdgeInsets.only(
+                    top: footerGap,
+                    bottom: padding.bottom,
+                  ),
+                  child: CustomProxySection(gap: tileGap),
                 ),
-              ),
             ],
           );
         },
@@ -278,10 +317,15 @@ _FigureMetrics _figureMetricsOf(DashboardDensity density) => density.isCompact
     : (style: AppTextStyle.display, icon: 40);
 
 class _GroupsHeader extends StatelessWidget {
-  const _GroupsHeader({required this.groups, this.count = false});
+  const _GroupsHeader({
+    required this.groups,
+    this.count = false,
+    this.chainInHeader = false,
+  });
 
   final List<Group> groups;
   final bool count;
+  final bool chainInHeader;
 
   @override
   Widget build(BuildContext context) {
@@ -300,6 +344,18 @@ class _GroupsHeader extends StatelessWidget {
         _TimeoutChip(groups: groups),
       ],
       trailing: [
+        if (chainInHeader) ...[
+          DashboardIconButton(
+            glyph: AppGlyphs.link,
+            tooltip: appLocalizations.proxyChains,
+            onPressed: () => showChainProxySheet(context),
+          ),
+          DashboardIconButton(
+            glyph: AppGlyphs.send,
+            tooltip: directProxyLabel(context),
+            onPressed: () => showDirectProxySheet(context),
+          ),
+        ],
         if (!mobile)
           Transform.translate(
             offset: const Offset(8, 0),
@@ -423,7 +479,6 @@ class _GroupTiles extends StatelessWidget {
     required this.columns,
     required this.height,
     required this.gap,
-    required this.iconSize,
     required this.bottom,
   });
 
@@ -431,10 +486,9 @@ class _GroupTiles extends StatelessWidget {
   final int columns;
   final double height;
   final double gap;
-  final double iconSize;
   final double bottom;
 
-  static const _minTileWidth = 172.0;
+  static const _minTileWidth = 160.0;
 
   static int columnsFor(
     double width, {
@@ -447,25 +501,32 @@ class _GroupTiles extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final rows = (groups.length / columns).ceil();
-        final overflows =
-            rows * height + (rows - 1) * gap + bottom > constraints.maxHeight;
+        final fitted = (constraints.maxHeight - gap * (rows - 1)) / rows;
+        final extent = fitted < height && fitted >= height * 0.9
+            ? fitted
+            : height;
+        final fade =
+            fitted < extent &&
+            constraints.maxHeight >= height + DashboardFadeOut.height;
         final grid = GridView.builder(
-          padding: EdgeInsets.only(bottom: bottom),
+          padding: EdgeInsets.only(
+            bottom: fade ? DashboardFadeOut.height : bottom,
+          ),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
             mainAxisSpacing: gap,
             crossAxisSpacing: gap,
-            mainAxisExtent: height,
+            mainAxisExtent: extent,
           ),
           itemCount: groups.length,
           itemBuilder: (context, index) => _GroupTile(
             group: groups[index],
-            iconSize: iconSize,
+            iconSize: extent - _blockInset * 2,
             onTap: () =>
                 showProxiesSheet(context, groupName: groups[index].name),
           ),
         );
-        return overflows ? DashboardFadeOut(child: grid) : grid;
+        return fade ? DashboardFadeOut(child: grid) : grid;
       },
     );
   }
@@ -537,7 +598,7 @@ class ProxyGroupsSummaryCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _GroupsHeader(groups: groups),
+            _GroupsHeader(groups: groups, chainInHeader: true),
             const Spacer(),
             if (groups.isEmpty) const _GroupsEmptySummary() else figure,
             const Spacer(),
@@ -562,7 +623,7 @@ class ProxyGroupsSummaryCard extends ConsumerWidget {
           else
             figure,
           const SizedBox(height: 12),
-          const ChainProxySection(compact: true, scale: 1),
+          const CustomProxySection(allowStack: true),
         ],
       ),
     );

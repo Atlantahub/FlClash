@@ -1,10 +1,12 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/widgets/card.dart';
+import 'package:fl_clash/views/dashboard/widgets/connections_table.dart';
 import 'package:fl_clash/views/dashboard/widgets/proxy_groups.dart';
 import 'package:fl_clash/views/proxies/proxies.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -118,6 +120,166 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the desktop summary opens chain settings without groups', (
+    tester,
+  ) async {
+    await pumpCard(
+      tester,
+      density: DashboardDensity.compact,
+      height: 112,
+      width: 294,
+      card: const ProxyGroupsSummaryCard(),
+    );
+    await tester.tap(find.byTooltip('Proxy chain'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FormRowTextField), findsWidgets);
+    expect(find.byType(ProxiesView), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the desktop summary opens direct proxy settings without groups', (
+    tester,
+  ) async {
+    await pumpCard(
+      tester,
+      density: DashboardDensity.compact,
+      height: 112,
+      width: 294,
+      card: const ProxyGroupsSummaryCard(),
+    );
+    await tester.tap(find.byTooltip('Direct proxy'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('直连代理节点'), findsOneWidget);
+    expect(find.text('前置中转节点'), findsNothing);
+    expect(find.byType(FormRowTextField), findsWidgets);
+    expect(find.byType(ProxiesView), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a short table keeps one whole tile above the chain switch', (
+    tester,
+  ) async {
+    container.read(groupsProvider.notifier).value = [
+      _group('Auto', ['HK-01'], now: 'HK-01'),
+      _group('Media', ['JP-01'], now: 'JP-01'),
+    ];
+    for (final density in const [
+      DashboardDensity.compact,
+      DashboardDensity.standard,
+    ]) {
+      await pumpCard(
+        tester,
+        density: density,
+        width: 330,
+        height: connectionsTableMinHeight(density, 1),
+      );
+      final grid = tester.getRect(find.byType(GridView));
+      final tile = tester.getRect(
+        find.ancestor(of: name('HK-01'), matching: find.byType(DashboardBlock)),
+      );
+      final chainRow = tester.getRect(
+        find.widgetWithText(DashboardSwitchRow, 'Proxy chain'),
+      );
+      final directRow = tester.getRect(
+        find.widgetWithText(DashboardSwitchRow, 'Direct proxy'),
+      );
+      expect(grid.bottom, greaterThanOrEqualTo(tile.bottom));
+      expect(chainRow.top, greaterThan(grid.bottom));
+      expect(directRow.top, moreOrLessEquals(chainRow.top));
+      expect(find.byType(DashboardFadeOut), findsNothing);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('the phone shows the chain setting, not the account or a '
+      'connection claim', (tester) async {
+    container.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
+    container
+        .read(patchClashConfigProvider.notifier)
+        .update((state) => state.copyWith(mode: Mode.global));
+    await pumpCard(
+      tester,
+      density: DashboardDensity.mobile,
+      width: 280,
+      card: ProviderScope(
+        overrides: [
+          chainProxyProvider.overrideWithBuild(
+            (_, _) => const ChainProxyConfig(
+              enabled: true,
+              name: 'Work',
+              server: 'proxy.example',
+              port: 1080,
+              username: 'private-login',
+            ),
+          ),
+        ],
+        child: const ProxyGroupsCard(),
+      ),
+    );
+
+    expect(find.text('Enabled · Work'), findsOneWidget);
+    expect(
+      find.textContaining('private-login', findRichText: true),
+      findsNothing,
+    );
+    final chainToggle = tester.widget<DashboardSwitch>(
+      find.descendant(
+        of: find.widgetWithText(DashboardSwitchRow, 'Proxy chain'),
+        matching: find.byType(DashboardSwitch),
+      ),
+    );
+    final directToggle = tester.widget<DashboardSwitch>(
+      find.descendant(
+        of: find.widgetWithText(DashboardSwitchRow, 'Direct proxy'),
+        matching: find.byType(DashboardSwitch),
+      ),
+    );
+    expect(chainToggle.value, isTrue);
+    expect(directToggle.value, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the phone shows the direct proxy setting cleanly', (
+    tester,
+  ) async {
+    container.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
+    container
+        .read(patchClashConfigProvider.notifier)
+        .update((state) => state.copyWith(mode: Mode.global));
+    await pumpCard(
+      tester,
+      density: DashboardDensity.mobile,
+      width: 280,
+      card: ProviderScope(
+        overrides: [
+          directProxyProvider.overrideWithBuild(
+            (_, _) => const ChainProxyConfig(
+              enabled: true,
+              name: 'Direct-US',
+              server: '1.2.3.4',
+              port: 1080,
+              username: 'secret-user',
+            ),
+          ),
+        ],
+        child: const ProxyGroupsCard(),
+      ),
+    );
+
+    expect(find.text('Enabled · Direct-US'), findsOneWidget);
+    expect(find.textContaining('secret-user', findRichText: true), findsNothing);
+    final directToggle = tester.widget<DashboardSwitch>(
+      find.descendant(
+        of: find.widgetWithText(DashboardSwitchRow, 'Direct proxy'),
+        matching: find.byType(DashboardSwitch),
+      ),
+    );
+    expect(directToggle.value, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the desktop summary counts the groups instead of showing the '
       'main one', (tester) async {
     container.read(groupsProvider.notifier).value = [
@@ -219,6 +381,23 @@ void main() {
       await pumpCard(tester, density: DashboardDensity.mobile);
       expect(find.byType(GroupMonogram), findsNWidgets(2), reason: style.name);
     }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a small height deficit fits both group rows without a fade', (
+    tester,
+  ) async {
+    container.read(groupsProvider.notifier).value = [
+      for (var i = 0; i < 4; i++) _group('G$i', ['N$i'], now: 'N$i'),
+    ];
+    await pumpCard(tester, height: 256);
+
+    final grid = tester.getRect(find.byType(GridView));
+    final last = tester.getRect(
+      find.ancestor(of: name('N3'), matching: find.byType(DashboardBlock)),
+    );
+    expect(last.bottom, lessThanOrEqualTo(grid.bottom));
+    expect(find.byType(DashboardFadeOut), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

@@ -35,6 +35,11 @@ PackageContext _context(
 }
 
 void main() {
+  test('ordinary builds default to stable', () {
+    final options = package.createPackageArgParser().parse(['windows']);
+    expect(options['env'], 'stable');
+  });
+
   test('parses -v, --env and several Android ABIs', () {
     final results = package.createPackageArgParser().parse([
       'android',

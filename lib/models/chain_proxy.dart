@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:collection/collection.dart';
 
 const String chainLandingProxyName = '链式落地';
+const String directProxyName = '直连代理';
 
 enum ChainProxySource { manual, subscription }
 
@@ -71,9 +72,19 @@ class ChainProxyConfig {
       sourceProxyDefinition != null && sourceProxyDefinition!.isNotEmpty,
   };
 
-  String get displayTitle {
+  String get displayTitle => displayTitleFor();
+
+  String get directDisplayTitle => displayTitleFor(
+    unconfiguredLabel: '未配置直连代理',
+    fallbackName: directProxyName,
+  );
+
+  String displayTitleFor({
+    String unconfiguredLabel = '未配置落地节点',
+    String fallbackName = chainLandingProxyName,
+  }) {
     if (!isConfigured) {
-      return '未配置落地节点';
+      return unconfiguredLabel;
     }
     if (source == ChainProxySource.manual) {
       final trimmedName = name.trim();
@@ -90,7 +101,7 @@ class ChainProxyConfig {
     if (rawName != null && rawName.isNotEmpty) {
       return rawName;
     }
-    return chainLandingProxyName;
+    return fallbackName;
   }
 
   String get displaySubtitle {
@@ -178,6 +189,26 @@ class ChainProxyConfig {
         json.decode(json.encode(sourceProxyDefinition!)) as Map<String, dynamic>;
     cloned['name'] = chainLandingProxyName;
     cloned['dialer-proxy'] = dialerProxy;
+    return cloned;
+  }
+
+  /// Builds a standalone Clash proxy entry without any `dialer-proxy` hop.
+  Map<String, dynamic> buildDirectClashProxyMap() {
+    if (source == ChainProxySource.manual) {
+      return {
+        'name': directProxyName,
+        'type': protocol.name,
+        'server': server.trim(),
+        'port': port!,
+        if (username.trim().isNotEmpty) 'username': username.trim(),
+        if (password.isNotEmpty) 'password': password,
+        if (protocol == ChainProxyProtocol.socks5) 'udp': udp,
+      };
+    }
+    final cloned =
+        json.decode(json.encode(sourceProxyDefinition!)) as Map<String, dynamic>;
+    cloned['name'] = directProxyName;
+    cloned.remove('dialer-proxy');
     return cloned;
   }
 

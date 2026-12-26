@@ -215,6 +215,42 @@ class Preferences {
     );
   }
 
+  Future<Map<String, Object?>?> getDirectProxyConfig() async {
+    try {
+      final sharedPreferencesIns = await _store.value;
+      final raw = sharedPreferencesIns?.getString(directProxyConfigKey);
+      if (raw == null) {
+        return null;
+      }
+      final decoded = json.decode(raw);
+      if (decoded is Map<String, Object?>) {
+        return decoded;
+      }
+      if (decoded is Map) {
+        return decoded.map((key, value) => MapEntry(key.toString(), value));
+      }
+      return null;
+    } catch (e) {
+      commonPrint.log(
+        'getDirectProxyConfig error ${e.toString()}',
+        logLevel: LogLevel.warning,
+      );
+      return null;
+    }
+  }
+
+  Future<void> saveDirectProxyConfig(Map<String, Object?>? configMap) async {
+    final sharedPreferencesIns = await _store.value;
+    if (configMap == null) {
+      await sharedPreferencesIns?.remove(directProxyConfigKey);
+      return;
+    }
+    await sharedPreferencesIns?.setString(
+      directProxyConfigKey,
+      json.encode(configMap),
+    );
+  }
+
   Future<void> clearPreferences() async {
     final sharedPreferencesIns = await _store.value;
     await sharedPreferencesIns?.clear();

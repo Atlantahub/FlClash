@@ -8,6 +8,7 @@ typedef _SetupInputs = (
   NetworkProps,
   SetupParams,
   ChainProxyConfig,
+  ChainProxyConfig,
 );
 
 typedef BuiltProfile = ({
@@ -15,7 +16,7 @@ typedef BuiltProfile = ({
   String md5,
   ConfigCounts counts,
   SetupBase? base,
-  bool chainApplied,
+  String? globalProxyOverride,
 });
 
 class _RunRequest {
@@ -456,9 +457,12 @@ class SetupAction extends _$SetupAction {
           .updateCurrentGroupName(GroupName.GLOBAL.name);
     }
     final chainConfig = ref.read(chainProxyProvider);
+    final directConfig = ref.read(directProxyProvider);
+    final hasGlobalOverride =
+        (chainConfig.enabled && chainConfig.isConfigured) ||
+        (directConfig.enabled && directConfig.isConfigured);
     if (previousMode != mode &&
-        chainConfig.enabled &&
-        chainConfig.isConfigured &&
+        hasGlobalOverride &&
         (mode == Mode.global || previousMode == Mode.global)) {
       applyProfileDebounce(silence: true, force: true);
     }
@@ -502,6 +506,7 @@ class SetupAction extends _$SetupAction {
           ref.read(networkSettingProvider),
           _appliedParams,
           ref.read(chainProxyProvider),
+          ref.read(directProxyProvider),
         );
   }
 
@@ -573,22 +578,36 @@ class SetupAction extends _$SetupAction {
     required PatchClashConfig patchConfig,
   }) async {
     final profileId = setupState.profileId;
+    final chainConfig = ref.read(chainProxyProvider);
+    final directConfig = ref.read(directProxyProvider);
+    final useDirectProxy =
+        patchConfig.mode == Mode.global &&
+        directConfig.enabled &&
+        directConfig.isConfigured;
+    final useChainLanding =
+        !useDirectProxy &&
+        patchConfig.mode == Mode.global &&
+        chainConfig.enabled &&
+        chainConfig.isConfigured;
     if (profileId == null) {
-      final yaml = await encodeYamlTask(
-        inboundConfigOf(
-          patchConfig,
-          authentication: ref
-              .read(networkSettingProvider)
-              .authentication
-              .credentials,
-        ),
+      final inbound = inboundConfigOf(
+        patchConfig,
+        authentication: ref
+            .read(networkSettingProvider)
+            .authentication
+            .credentials,
       );
+      if (useDirectProxy) {
+        inbound['mode'] = patchConfig.mode.name;
+        inbound['proxies'] = [directConfig.buildDirectClashProxyMap()];
+      }
+      final yaml = await encodeYamlTask(inbound);
       return (
         yaml: yaml,
         md5: yaml.toMd5(),
-        counts: configCountsOf(const {}),
+        counts: configCountsOf(useDirectProxy ? inbound : const {}),
         base: null,
-        chainApplied: false,
+        globalProxyOverride: useDirectProxy ? directProxyName : null,
       );
     }
     final defaultUA = globalState.packageInfo.ua;
@@ -605,12 +624,8 @@ class SetupAction extends _$SetupAction {
     final isCustom = setupState.profileType == ProfileType.custom;
     final scriptContent = isCustom ? null : await setupState.script?.content;
     final hasScript = scriptContent?.isNotEmpty == true;
-    final chainConfig = ref.read(chainProxyProvider);
-    final useChainLanding =
-        patchConfig.mode == Mode.global &&
-        chainConfig.enabled &&
-        chainConfig.isConfigured;
-    final profileBase = !isCustom && !hasScript && !useChainLanding
+    final profileBase =
+        !isCustom && !hasScript && !useChainLanding && !useDirectProxy
         ? await _core.getProfileBase(profileId)
         : null;
     Map<String, dynamic> rawConfig = isCustom
@@ -627,8 +642,18 @@ class SetupAction extends _$SetupAction {
     if (hasScript) {
       rawConfig = await handleEvaluate(scriptContent!, rawConfig);
     }
-    var chainApplied = false;
-    if (useChainLanding) {
+    String? globalProxyOverride;
+    if (useDirectProxy) {
+      final injection = _injectDirectProxy(
+        rawConfig: rawConfig,
+        customGroups: proxyGroups,
+        directConfig: directConfig,
+      );
+      if (injection.applied) {
+        globalProxyOverride = directProxyName;
+      }
+      proxyGroups = injection.customGroups;
+    } else if (useChainLanding) {
       final selectedGlobal = ref.read(
         selectedMapProvider,
       )[GroupName.GLOBAL.name];
@@ -638,7 +663,9 @@ class SetupAction extends _$SetupAction {
         chainConfig: chainConfig,
         selectedGlobal: selectedGlobal,
       );
-      chainApplied = injection.applied;
+      if (injection.applied) {
+        globalProxyOverride = chainLandingProxyName;
+      }
       proxyGroups = injection.customGroups;
     }
     final directory = await appPath.profilesPath;
@@ -687,7 +714,7 @@ class SetupAction extends _$SetupAction {
         md5: res.md5,
         counts: res.counts,
         base: null,
-        chainApplied: chainApplied,
+        globalProxyOverride: globalProxyOverride,
       );
     }
     final (:base, :path) = profileBase;
@@ -700,8 +727,56 @@ class SetupAction extends _$SetupAction {
         rules: res.counts.rules + base.rules,
       ),
       base: SetupBase(path: path, overlay: res.yaml),
-      chainApplied: chainApplied,
+      globalProxyOverride: globalProxyOverride,
     );
+  }
+
+  ({bool applied, List<ProxyGroup> customGroups}) _injectDirectProxy({
+    required Map<String, dynamic> rawConfig,
+    required List<ProxyGroup> customGroups,
+    required ChainProxyConfig directConfig,
+  }) {
+    final directMap = directConfig.buildDirectClashProxyMap();
+    final rawProxies = rawConfig['proxies'];
+    final updatedProxies = <dynamic>[
+      if (rawProxies is List)
+        for (final item in rawProxies)
+          if (item is! Map || item['name']?.toString() != directProxyName) item,
+      directMap,
+    ];
+    rawConfig['proxies'] = updatedProxies;
+
+    var updatedCustomGroups = customGroups;
+    if (customGroups.isNotEmpty) {
+      updatedCustomGroups = [
+        for (final group in customGroups)
+          if (group.name == GroupName.GLOBAL.name &&
+              !(group.proxies?.contains(directProxyName) ?? false))
+            group.copyWith(proxies: [...?group.proxies, directProxyName])
+          else
+            group,
+      ];
+    } else if (rawConfig['proxy-groups'] case final List rawGroups) {
+      final updatedGroups = <dynamic>[];
+      for (final item in rawGroups) {
+        if (item is Map && item['name']?.toString() == GroupName.GLOBAL.name) {
+          final groupMap = Map<String, dynamic>.from(item);
+          final existingProxies = groupMap['proxies'] is List
+              ? List<dynamic>.from(groupMap['proxies'] as List)
+              : <dynamic>[];
+          if (!existingProxies.contains(directProxyName)) {
+            existingProxies.add(directProxyName);
+          }
+          groupMap['proxies'] = existingProxies;
+          updatedGroups.add(groupMap);
+        } else {
+          updatedGroups.add(item);
+        }
+      }
+      rawConfig['proxy-groups'] = updatedGroups;
+    }
+
+    return (applied: true, customGroups: updatedCustomGroups);
   }
 
   ({bool applied, List<ProxyGroup> customGroups}) _injectChainLandingProxy({
@@ -717,6 +792,7 @@ class SetupAction extends _$SetupAction {
       'PASS',
       'GLOBAL',
       chainLandingProxyName,
+      directProxyName,
     };
 
     final proxyNames = <String>[];
@@ -1033,15 +1109,17 @@ class SetupAction extends _$SetupAction {
     }, title: 'build profile');
     final profileFailed = realProfile == null;
     final baseSetupParams = _setupParams.copyWith(base: realProfile?.base);
-    final setupParams = realProfile?.chainApplied == true
-        ? baseSetupParams.copyWith(
-            selectedMap: {
-              ...baseSetupParams.selectedMap,
-              GroupName.GLOBAL.name: chainLandingProxyName,
-            },
-          )
-        : baseSetupParams;
+    final setupParams = switch (realProfile?.globalProxyOverride) {
+      final override? => baseSetupParams.copyWith(
+        selectedMap: {
+          ...baseSetupParams.selectedMap,
+          GroupName.GLOBAL.name: override,
+        },
+      ),
+      null => baseSetupParams,
+    };
     final chainConfig = ref.read(chainProxyProvider);
+    final directConfig = ref.read(directProxyProvider);
     final inputs = switch (setupState) {
       final state? when !profileFailed => (
         state,
@@ -1049,6 +1127,7 @@ class SetupAction extends _$SetupAction {
         networkSetting,
         _appliedParams,
         chainConfig,
+        directConfig,
       ),
       _ => null,
     };

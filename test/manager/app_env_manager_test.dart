@@ -1,41 +1,55 @@
-import 'package:fl_clash/manager/app_manager.dart';
-import 'package:fl_clash/providers/app.dart';
+import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
+import 'package:fl_clash/views/dashboard/dashboard.dart';
+import 'package:fl_clash/views/dashboard/widgets/live_status.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/test_app.dart';
+import '../helpers/test_profiles.dart';
+
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  for (final env in ['stable', 'pre', 'dev']) {
+    for (final safeMode in [false, true]) {
+      testWidgets('$env safeMode=$safeMode keeps the status button clear', (
+        tester,
+      ) async {
+        globalState.appEnv = env;
+        final container = ProviderContainer(
+          overrides: [
+            profilesProvider.overrideWith(TestProfiles.new),
+            safeModeProvider.overrideWithValue(safeMode),
+          ],
+        );
+        globalState.container = container;
+        addTearDown(() {
+          globalState.appEnv = 'stable';
+          container.dispose();
+        });
+        container.read(viewSizeProvider.notifier).value = const Size(800, 600);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const TestApp(
+              locale: Locale('en'),
+              child: DashboardView(platform: SupportPlatform.Windows),
+            ),
+          ),
+        );
+        await tester.pump();
 
-  setUpAll(() {
-    globalState.appEnv = 'stable';
-  });
-
-  Future<void> pump(WidgetTester tester, {required bool safeMode}) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [safeModeProvider.overrideWithValue(safeMode)],
-        child: const Directionality(
-          textDirection: TextDirection.ltr,
-          child: AppEnvManager(child: SizedBox(key: Key('child'))),
-        ),
-      ),
-    );
+        expect(find.byType(Banner), findsNothing);
+        expect(find.byType(CheckedModeBanner), findsNothing);
+        expect(find.byType(LiveStatusButton), findsOneWidget);
+        expect(
+          find.text(safeMode ? 'Kuroclash (Safe mode)' : 'Kuroclash'),
+          findsOneWidget,
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(seconds: 5));
+      });
+    }
   }
-
-  testWidgets('a stable build carries no banner', (tester) async {
-    await pump(tester, safeMode: false);
-
-    expect(find.byKey(const Key('child')), findsOneWidget);
-    expect(find.byType(Banner), findsNothing);
-  });
-
-  testWidgets('a safe mode build is bannered on any channel', (tester) async {
-    await pump(tester, safeMode: true);
-
-    final banner = tester.widget<Banner>(find.byType(Banner));
-    expect(banner.message, 'SAFE MODE');
-    expect(find.byKey(const Key('child')), findsOneWidget);
-  });
 }

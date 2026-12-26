@@ -3,6 +3,7 @@ import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/state.dart';
+import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/widgets/card.dart';
 import 'package:fl_clash/views/dashboard/widgets/network_takeover.dart';
@@ -196,10 +197,10 @@ void main() {
     }
 
     await pumpTile(400);
-    expect(find.byType(ShapeBadge), findsOneWidget);
+    expect(find.byType(GlyphIcon), findsOneWidget);
 
     await pumpTile(160);
-    expect(find.byType(ShapeBadge), findsNothing);
+    expect(find.byType(GlyphIcon), findsNothing);
     expect(find.byType(DashboardSwitch), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('System proxy')).dx,
@@ -208,6 +209,6 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await pumpTile(200, TakeoverSwitch.tun);
-    expect(find.byType(ShapeBadge), findsNothing);
+    expect(find.byType(GlyphIcon), findsNothing);
   });
 }

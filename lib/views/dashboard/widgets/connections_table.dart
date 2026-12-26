@@ -8,6 +8,7 @@ import 'package:fl_clash/features/features.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/core.dart';
+import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/connection/requests.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
@@ -32,9 +33,8 @@ double _tabHeightOf(DashboardDensity density) => density.isCompact ? 32 : 36;
 
 double _rowHeightOf(DashboardDensity density) => density.isCompact ? 32 : 34;
 
-/// Keeps the pill tabs concentric with the card's corners.
 double _tabInsetOf(DashboardDensity density) =>
-    dashboardCardRadius(density) - _tabHeightOf(density) / 2;
+    density.isCompact ? 12 : 16;
 
 double connectionsTableTop(DashboardDensity density, double scale) =>
     _tabInsetOf(density) + _tabHeightOf(density) * scale + _tableGap;
@@ -305,61 +305,56 @@ class _ConnectionsTableCardState extends ConsumerState<ConnectionsTableCard>
   Widget build(BuildContext context) {
     final density = DashboardDensityScope.of(context);
     final scale = DashboardDensityScope.scaleOf(context);
+    final colors = DashboardColors.of(context);
     final rowHeight = _rowHeightOf(density) * scale;
     final appLocalizations = context.appLocalizations;
     final headerHeight = _tabHeightOf(density) * scale;
     final tabInset = _tabInsetOf(density);
     final cellStart = dashboardCardPadding(density).left - _cellInset;
-    Widget segment(DashboardFeed feed, Widget count) => ConnectedButton(
-      selected: _feed == feed,
-      first: feed == DashboardFeed.values.first,
-      last: feed == DashboardFeed.values.last,
-      outer: headerHeight / 2,
-      inner: 8,
-      background: DashboardColors.of(context).tone,
-      semanticLabel: feed.label,
-      onTap: () => _select(feed),
-      builder: (foreground) => _FeedSegment(
-        label: feed.label,
-        count: count,
-        height: headerHeight,
-        foreground: foreground,
-      ),
-    );
     return DashboardCard(
       semanticLabel: appLocalizations.liveConnections,
-      padding: EdgeInsets.fromLTRB(cellStart, tabInset, cellStart, 0),
+      padding: EdgeInsets.fromLTRB(cellStart, tabInset, cellStart, 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
             height: headerHeight,
-            padding: EdgeInsets.symmetric(horizontal: tabInset - cellStart),
+            padding: const EdgeInsets.symmetric(horizontal: _cellInset),
             child: LayoutBuilder(
               builder: (context, constraints) => DashboardCappedRow(
                 share: 0.45,
                 start: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,
-                  child: ConnectedButtonGroup(
-                    children: [
-                      segment(
-                        DashboardFeed.connections,
-                        ValueListenableBuilder(
+                  child: DashboardSegmentedPills<DashboardFeed>(
+                    height: headerHeight,
+                    accent: DashboardPillAccent.ink,
+                    selected: _feed,
+                    onSelected: _select,
+                    options: [
+                      DashboardPillOption(
+                        value: DashboardFeed.connections,
+                        glyph: AppGlyphs.connections,
+                        label: DashboardFeed.connections.label,
+                        badge: ValueListenableBuilder(
                           valueListenable: connectionCount,
-                          builder: (context, count, _) => _TabCount(count),
+                          builder: (_, count, _) => _TabCount(count),
                         ),
                       ),
-                      segment(
-                        DashboardFeed.requests,
-                        ThrottledCount(
+                      DashboardPillOption(
+                        value: DashboardFeed.requests,
+                        glyph: AppGlyphs.requests,
+                        label: DashboardFeed.requests.label,
+                        badge: ThrottledCount(
                           provider: requestCountProvider,
                           builder: (_, count) => _TabCount(count),
                         ),
                       ),
-                      segment(
-                        DashboardFeed.dns,
-                        ThrottledCount(
+                      DashboardPillOption(
+                        value: DashboardFeed.dns,
+                        glyph: AppGlyphs.dns,
+                        label: DashboardFeed.dns.label,
+                        badge: ThrottledCount(
                           provider: dnsQueryCountProvider,
                           builder: (_, count) => _TabCount(count),
                         ),
@@ -383,6 +378,43 @@ class _ConnectionsTableCardState extends ConsumerState<ConnectionsTableCard>
                         tone: DashboardChipTone.idle,
                       ),
                     ],
+                    Tooltip(
+                      message: _feed.label,
+                      child: PressRegion(
+                        onTap: () => openDashboardFeed(context, _feed),
+                        shape: AppShape.full,
+                        child: Container(
+                          height: 26,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          decoration: BoxDecoration(
+                            color: colors.tone,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: colors.subtleBorder),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 4,
+                            children: [
+                              Text(
+                                appLocalizations.details(_feed.label),
+                                maxLines: 1,
+                                style: AppTextStyle.caption1
+                                    .of(context, emphasized: true)
+                                    .copyWith(
+                                      color:
+                                          context.colorScheme.onSurfaceVariant,
+                                    ),
+                              ),
+                              GlyphIcon(
+                                AppGlyphs.chevronForward,
+                                size: 13,
+                                color: context.colorScheme.onSurfaceVariant,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -430,51 +462,10 @@ class _TabCount extends StatelessWidget {
     return Text(
       dashboardCount(count),
       maxLines: 1,
-      style: AppTextStyle.subheadline
+      style: AppTextStyle.caption1
           .of(context, emphasized: true)
           .toTabular
           .copyWith(color: DefaultTextStyle.of(context).style.color),
-    );
-  }
-}
-
-class _FeedSegment extends StatelessWidget {
-  const _FeedSegment({
-    required this.label,
-    required this.count,
-    required this.height,
-    required this.foreground,
-  });
-
-  final String label;
-  final Widget count;
-  final double height;
-  final Color foreground;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: height,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 6,
-          children: [
-            DefaultTextStyle.merge(
-              style: TextStyle(color: foreground),
-              child: count,
-            ),
-            Text(
-              label,
-              maxLines: 1,
-              style: AppTextStyle.footnote
-                  .of(context, emphasized: true)
-                  .copyWith(color: foreground),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -529,10 +520,16 @@ class _TableState<T> extends ConsumerState<_Table<T>>
             _headerHeight * DashboardDensityScope.scaleOf(context);
         final overflows =
             items.length * rowHeight + 2 > constraints.maxHeight - headerHeight;
+        final dashboardColors = DashboardColors.of(context);
         final shape = AppShape.all(DashboardCorner.tableHeader);
         final fill = ShapeDecoration(
-          color: DashboardColors.of(context).tone,
+          color: dashboardColors.tone,
           shape: shape,
+        );
+        final rowDivider = BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: dashboardColors.divider, width: 1),
+          ),
         );
         final body = PrismListView(
           padding: const EdgeInsets.only(top: 2),
@@ -554,9 +551,7 @@ class _TableState<T> extends ConsumerState<_Table<T>>
                 ],
               ),
             );
-            return index.isOdd
-                ? DecoratedBox(decoration: fill, child: cells)
-                : cells;
+            return DecoratedBox(decoration: rowDivider, child: cells);
           },
         );
         return Column(
@@ -755,7 +750,7 @@ List<RecordColumn<TrackerInfo>> _connectionColumns(
       TableColumn(
         'exit',
         appLocalizations.outboundExit,
-        width: wide ? 120 : 100,
+        width: wide ? 176 : 120,
       ),
       cell: (_, info) => _Exit(info),
       sortKey: _exitKey,
@@ -764,7 +759,7 @@ List<RecordColumn<TrackerInfo>> _connectionColumns(
       TableColumn(
         'download',
         appLocalizations.download,
-        width: wide ? 80 : 70,
+        width: wide ? 92 : 76,
         end: true,
       ),
       cell: (_, info) => _Number(dashboardTraffic(info.download)),
@@ -775,7 +770,7 @@ List<RecordColumn<TrackerInfo>> _connectionColumns(
       TableColumn(
         'upload',
         appLocalizations.upload,
-        width: wide ? 80 : 70,
+        width: wide ? 92 : 76,
         end: true,
       ),
       cell: (_, info) => _Number(dashboardTraffic(info.upload)),

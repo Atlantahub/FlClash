@@ -8,6 +8,7 @@ import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
@@ -15,214 +16,223 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'card.dart';
 
+String directProxyLabel(BuildContext context) {
+  final code = Localizations.localeOf(context).languageCode.toLowerCase();
+  return code.startsWith('zh') ? '直连代理' : 'Direct proxy';
+}
+
 Future<void> showChainProxySheet(BuildContext context) {
   return showNestedSheet<void>(
     context,
-    builder: (_) => const _ChainProxySheet(),
+    builder: (_) => const _CustomProxySheet(kind: _CustomProxyKind.chain),
   );
 }
 
-class ChainProxySection extends ConsumerWidget {
-  const ChainProxySection({
+Future<void> showDirectProxySheet(BuildContext context) {
+  return showNestedSheet<void>(
+    context,
+    builder: (_) => const _CustomProxySheet(kind: _CustomProxyKind.direct),
+  );
+}
+
+class CustomProxySection extends StatelessWidget {
+  const CustomProxySection({
     super.key,
-    required this.compact,
-    required this.scale,
-    this.availableHeight,
+    this.gap = 8.0,
+    this.allowStack = false,
   });
 
-  final bool compact;
-  final double scale;
-  final double? availableHeight;
+  static const height = 48.0;
+  static const _stackBreakpoint = 360.0;
+  static const _padding = EdgeInsetsDirectional.fromSTEB(10, 0, 12, 0);
+  static const _iconSize = 32.0;
+
+  final double gap;
+  final bool allowStack;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final chain = ref.watch(chainProxyProvider);
-    final mode = ref.watch(
-      patchClashConfigProvider.select((state) => state.mode),
-    );
-    final selectedGlobal = ref.watch(
-      selectedProxyNameProvider(GroupName.GLOBAL.name),
-    );
-    final colors = DashboardColors.of(context);
-    final colorScheme = context.colorScheme;
-    final activeInGlobal =
-        chain.enabled && chain.isConfigured && mode == Mode.global;
-
-    final (chipLabel, chipTone, chipDot) = !chain.isConfigured
-        ? ('未配置', DashboardChipTone.idle, false)
-        : !chain.enabled
-        ? ('未启用', DashboardChipTone.idle, false)
-        : mode == Mode.global
-        ? ('全局生效', DashboardChipTone.ok, true)
-        : ('仅全局生效', DashboardChipTone.warn, false);
-
-    final frontLabel = chain.frontProxy?.trim().isNotEmpty == true
-        ? chain.frontProxy!.trim()
-        : (selectedGlobal != null && selectedGlobal.isNotEmpty
-              ? '自动($selectedGlobal)'
-              : '自动前置');
-
-    final ultraCompact =
-        availableHeight != null && availableHeight! < 188 * scale;
-
-    void handleToggle(bool next) {
-      if (next && !chain.isConfigured) {
-        unawaited(showChainProxySheet(context));
-        return;
-      }
-      unawaited(ref.read(chainProxyProvider.notifier).setEnabled(next));
-    }
-
-    final divider = Container(
-      height: 1,
-      margin: EdgeInsets.only(top: (compact ? 6 : 8) * scale),
-      color: colors.tone,
-    );
-
-    if (ultraCompact) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          divider,
-          SizedBox(height: 6 * scale),
-          DashboardBlock(
-            radius: DashboardCorner.block,
-            padding: const EdgeInsetsDirectional.fromSTEB(10, 6, 10, 6),
-            onTap: () => unawaited(showChainProxySheet(context)),
-            semanticLabel: '链式代理',
-            child: Row(
-              spacing: 8,
-              children: [
-                GlyphIcon(
-                  AppGlyphs.link,
-                  size: 16,
-                  color: activeInGlobal
-                      ? colorScheme.primary
-                      : colorScheme.onSurfaceVariant,
-                ),
-                Expanded(
-                  child: EmojiText(
-                    chain.isConfigured ? chain.displayTitle : '链式代理 · 点击配置落地节点',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: DashboardText.rowTitle(context),
-                  ),
-                ),
-                DashboardChip(label: chipLabel, tone: chipTone, dot: chipDot),
-                DashboardSwitch(
-                  value: chain.enabled && chain.isConfigured,
-                  onChanged: handleToggle,
-                  semanticLabel: '链式代理开关',
-                ),
-              ],
-            ),
-          ),
-        ],
-      );
-    }
-
-    final badgeSize = (compact ? 34 : 38) * scale;
-    final subtitle = chain.isConfigured
-        ? '${chain.displaySubtitle} · 前置: $frontLabel'
-        : chain.displaySubtitle;
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        divider,
-        SizedBox(height: (compact ? 8 : 10) * scale),
-        Row(
-          spacing: 8,
-          children: [
-            GlyphIcon(
-              AppGlyphs.link,
-              size: 16,
-              color: colorScheme.onSurfaceVariant,
-            ),
-            Text('链式代理', style: DashboardText.cardTitle(context)),
-            DashboardChip(label: chipLabel, tone: chipTone, dot: chipDot),
-            const Spacer(),
-            DashboardSwitch(
-              value: chain.enabled && chain.isConfigured,
-              onChanged: handleToggle,
-              semanticLabel: '链式代理开关',
-            ),
-          ],
-        ),
-        SizedBox(height: (compact ? 6 : 8) * scale),
-        DashboardBlock(
-          radius: DashboardCorner.block,
-          padding: EdgeInsetsDirectional.fromSTEB(
-            10,
-            (compact ? 8 : 10) * scale,
-            12,
-            (compact ? 8 : 10) * scale,
-          ),
-          onTap: () => unawaited(showChainProxySheet(context)),
-          semanticLabel: '配置链式落地节点',
-          child: Row(
-            spacing: 10,
+  Widget build(BuildContext context) {
+    final scale = DashboardDensityScope.scaleOf(context);
+    final appLocalizations = context.appLocalizations;
+    final titles = [appLocalizations.proxyChains, directProxyLabel(context)];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (allowStack && constraints.maxWidth < _stackBreakpoint * scale) {
+          final showIcon = DashboardSwitchRow.iconFits(
+            context,
+            width: constraints.maxWidth,
+            iconSize: _iconSize,
+            padding: _padding,
+            titles: titles,
+          );
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 6,
             children: [
-              Container(
-                width: badgeSize,
-                height: badgeSize,
-                decoration: ShapeDecoration(
-                  color: activeInGlobal ? colorScheme.primary : colors.tone2,
-                  shape: AppShape.all(DashboardCorner.block - 8),
-                ),
-                child: Center(
-                  child: GlyphIcon(
-                    AppGlyphs.link,
-                    size: badgeSize * 0.5,
-                    color: activeInGlobal
-                        ? colorScheme.onPrimary
-                        : colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    EmojiText(
-                      chain.displayTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DashboardText.rowTitle(context),
-                    ),
-                    EmojiText(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DashboardText.label(context),
-                    ),
-                  ],
-                ),
-              ),
-              GlyphIcon(
-                AppGlyphs.chevronForward,
-                size: 16,
-                color: colorScheme.onSurfaceVariant,
-              ),
+              ChainProxySection(showIcon: showIcon),
+              DirectProxySection(showIcon: showIcon),
+            ],
+          );
+        }
+        final itemWidth = (constraints.maxWidth - gap) / 2;
+        final showIcon = DashboardSwitchRow.iconFits(
+          context,
+          width: itemWidth,
+          iconSize: _iconSize,
+          padding: _padding,
+          titles: titles,
+        );
+        return SizedBox(
+          height: height * scale,
+          child: Row(
+            spacing: gap,
+            children: [
+              Expanded(child: ChainProxySection(showIcon: showIcon)),
+              Expanded(child: DirectProxySection(showIcon: showIcon)),
             ],
           ),
-        ),
-      ],
+        );
+      },
     );
   }
 }
 
-class _ChainProxySheet extends ConsumerStatefulWidget {
-  const _ChainProxySheet();
+class ChainProxySection extends ConsumerWidget {
+  const ChainProxySection({super.key, this.showIcon});
+
+  static const height = 48.0;
+
+  final bool? showIcon;
 
   @override
-  ConsumerState<_ChainProxySheet> createState() => _ChainProxySheetState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appLocalizations = context.appLocalizations;
+    final chain = ref.watch(chainProxyProvider);
+    final enabled = chain.isConfigured && chain.enabled;
+    final global = ref.watch(
+      patchClashConfigProvider.select((state) => state.mode == Mode.global),
+    );
+    final status = !enabled
+        ? appLocalizations.disabled
+        : global
+        ? appLocalizations.enabled
+        : '${appLocalizations.actionMode} → ${appLocalizations.global}';
+    final scale = DashboardDensityScope.scaleOf(context);
+    const padding = EdgeInsetsDirectional.fromSTEB(10, 0, 12, 0);
+    const iconSize = 32.0;
+    void configure() => unawaited(showChainProxySheet(context));
+
+    return SizedBox(
+      height: height * scale,
+      child: LayoutBuilder(
+        builder: (context, constraints) => DashboardSwitchRow(
+          glyph: AppGlyphs.link,
+          title: appLocalizations.proxyChains,
+          subtitle: chain.isConfigured
+              ? '$status · ${chain.displayTitle}'
+              : appLocalizations.addCustomProxy,
+          value: enabled,
+          iconSize: iconSize,
+          padding: padding,
+          radius: DashboardCorner.block,
+          showIcon:
+              showIcon ??
+              DashboardSwitchRow.iconFits(
+                context,
+                width: constraints.maxWidth,
+                iconSize: iconSize,
+                padding: padding,
+                titles: [appLocalizations.proxyChains],
+              ),
+          onTap: configure,
+          onChanged: (next) {
+            if (!chain.isConfigured) {
+              configure();
+              return;
+            }
+            unawaited(ref.read(chainProxyProvider.notifier).setEnabled(next));
+          },
+        ),
+      ),
+    );
+  }
 }
 
-class _ChainProxySheetState extends ConsumerState<_ChainProxySheet> {
+class DirectProxySection extends ConsumerWidget {
+  const DirectProxySection({super.key, this.showIcon});
+
+  static const height = 48.0;
+
+  final bool? showIcon;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appLocalizations = context.appLocalizations;
+    final direct = ref.watch(directProxyProvider);
+    final enabled = direct.isConfigured && direct.enabled;
+    final global = ref.watch(
+      patchClashConfigProvider.select((state) => state.mode == Mode.global),
+    );
+    final status = !enabled
+        ? appLocalizations.disabled
+        : global
+        ? appLocalizations.enabled
+        : '${appLocalizations.actionMode} → ${appLocalizations.global}';
+    final scale = DashboardDensityScope.scaleOf(context);
+    const padding = EdgeInsetsDirectional.fromSTEB(10, 0, 12, 0);
+    const iconSize = 32.0;
+    final title = directProxyLabel(context);
+    void configure() => unawaited(showDirectProxySheet(context));
+
+    return SizedBox(
+      height: height * scale,
+      child: LayoutBuilder(
+        builder: (context, constraints) => DashboardSwitchRow(
+          glyph: AppGlyphs.send,
+          title: title,
+          subtitle: direct.isConfigured
+              ? '$status · ${direct.directDisplayTitle}'
+              : appLocalizations.addCustomProxy,
+          value: enabled,
+          iconSize: iconSize,
+          padding: padding,
+          radius: DashboardCorner.block,
+          showIcon:
+              showIcon ??
+              DashboardSwitchRow.iconFits(
+                context,
+                width: constraints.maxWidth,
+                iconSize: iconSize,
+                padding: padding,
+                titles: [title],
+              ),
+          onTap: configure,
+          onChanged: (next) {
+            if (!direct.isConfigured) {
+              configure();
+              return;
+            }
+            unawaited(ref.read(directProxyProvider.notifier).setEnabled(next));
+          },
+        ),
+      ),
+    );
+  }
+}
+
+enum _CustomProxyKind { chain, direct }
+
+class _CustomProxySheet extends ConsumerStatefulWidget {
+  const _CustomProxySheet({required this.kind});
+
+  final _CustomProxyKind kind;
+
+  @override
+  ConsumerState<_CustomProxySheet> createState() => _CustomProxySheetState();
+}
+
+class _CustomProxySheetState extends ConsumerState<_CustomProxySheet> {
   late ChainProxySource _source;
   late ChainProxyProtocol _protocol;
   late bool _enabled;
@@ -243,17 +253,26 @@ class _ChainProxySheetState extends ConsumerState<_ChainProxySheet> {
   Map<String, dynamic>? _selectedProxyDefinition;
   List<ChainProxyCandidate> _candidates = const [];
   bool _loadingCandidates = false;
+  int _candidateRequest = 0;
   String? _error;
+
+  bool get _isChain => widget.kind == _CustomProxyKind.chain;
+
+  ChainProxyConfig _readConfig() =>
+      _isChain ? ref.read(chainProxyProvider) : ref.read(directProxyProvider);
+
+  ChainProxyConfig _watchConfig() =>
+      _isChain ? ref.watch(chainProxyProvider) : ref.watch(directProxyProvider);
 
   @override
   void initState() {
     super.initState();
-    final initial = ref.read(chainProxyProvider);
+    final initial = _readConfig();
     _source = initial.source;
     _protocol = initial.protocol;
     _enabled = initial.isConfigured ? initial.enabled : true;
     _udp = initial.udp;
-    _frontProxy = initial.frontProxy;
+    _frontProxy = _isChain ? initial.frontProxy : null;
 
     _quickController = TextEditingController();
     _nameController = TextEditingController(
@@ -274,7 +293,8 @@ class _ChainProxySheetState extends ConsumerState<_ChainProxySheet> {
     _selectedProxyName = initial.sourceProxyName;
     _selectedProxyDefinition = initial.sourceProxyDefinition;
 
-    if (_selectedProfileId != null) {
+    if (_source == ChainProxySource.subscription &&
+        _selectedProfileId != null) {
       final profile = ref.read(profileProvider(_selectedProfileId));
       if (profile != null) {
         unawaited(_loadCandidates(profile, openPickerAfterLoad: false));
@@ -320,6 +340,7 @@ class _ChainProxySheetState extends ConsumerState<_ChainProxySheet> {
     Profile profile, {
     required bool openPickerAfterLoad,
   }) async {
+    final request = ++_candidateRequest;
     setState(() {
       _loadingCandidates = true;
       _error = null;
@@ -330,12 +351,12 @@ class _ChainProxySheetState extends ConsumerState<_ChainProxySheet> {
         core: ref.read(coreHandlerProvider),
         db: database,
       );
-      if (!mounted) return;
+      if (!mounted || request != _candidateRequest) return;
       setState(() {
         _loadingCandidates = false;
         _candidates = list;
       });
-      if (openPickerAfterLoad) {
+      if (openPickerAfterLoad && _source == ChainProxySource.subscription) {
         if (list.isEmpty) {
           setState(() {
             _error = '「${profile.realLabel}」未解析到可用节点（若使用远程订阅缓存，请先切换并更新该配置一次）';
@@ -345,10 +366,12 @@ class _ChainProxySheetState extends ConsumerState<_ChainProxySheet> {
         await _pickCandidateNode();
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || request != _candidateRequest) return;
       setState(() {
         _loadingCandidates = false;
-        _error = '读取配置节点失败: $e';
+        if (_source == ChainProxySource.subscription) {
+          _error = '读取配置节点失败: $e';
+        }
       });
     }
   }
@@ -415,7 +438,7 @@ class _ChainProxySheetState extends ConsumerState<_ChainProxySheet> {
     final picked = await Navigator.of(context).push<ChainProxyCandidate>(
       PagedSheetRoute(
         builder: (context) => SelectionSheet<ChainProxyCandidate>(
-          title: '选择落地节点',
+          title: _isChain ? '选择落地节点' : '选择直连代理节点',
           sections: [
             SelectionSection(
               label: _selectedProfileLabel,
@@ -424,8 +447,9 @@ class _ChainProxySheetState extends ConsumerState<_ChainProxySheet> {
             ),
           ],
           labelBuilder: (item) => item.name,
-          selectedOf: (_) =>
-              _candidates.where((c) => c.name == _selectedProxyName).firstOrNull,
+          selectedOf: (_) => _candidates
+              .where((c) => c.name == _selectedProxyName)
+              .firstOrNull,
           onSelected: (item) => Navigator.of(context).pop(item),
         ),
       ),
@@ -448,6 +472,7 @@ class _ChainProxySheetState extends ConsumerState<_ChainProxySheet> {
       'PASS',
       'GLOBAL',
       chainLandingProxyName,
+      directProxyName,
     };
     final groups = ref.read(groupsProvider);
     final groupNames = <String>[];
@@ -490,8 +515,7 @@ class _ChainProxySheetState extends ConsumerState<_ChainProxySheet> {
             if (nodeNames.isNotEmpty)
               SelectionSection(label: '节点', items: nodeNames),
           ],
-          labelBuilder: (item) =>
-              item.isEmpty ? '自动（跟随当前全局选中节点/策略组）' : item,
+          labelBuilder: (item) => item.isEmpty ? '自动（跟随当前全局选中节点/策略组）' : item,
           selectedOf: (_) => _frontProxy ?? '',
           onSelected: (item) => Navigator.of(context).pop(item),
         ),
@@ -506,13 +530,17 @@ class _ChainProxySheetState extends ConsumerState<_ChainProxySheet> {
   }
 
   Future<void> _handleClear() async {
-    await ref.read(chainProxyProvider.notifier).clear();
+    if (_isChain) {
+      await ref.read(chainProxyProvider.notifier).clear();
+    } else {
+      await ref.read(directProxyProvider.notifier).clear();
+    }
     if (!mounted) return;
     context.safeNestedPop();
   }
 
   Future<void> _handleSave() async {
-    final current = ref.read(chainProxyProvider);
+    final current = _readConfig();
     late final ChainProxyConfig next;
 
     if (_source == ChainProxySource.manual) {
@@ -520,7 +548,7 @@ class _ChainProxySheetState extends ConsumerState<_ChainProxySheet> {
       final port = int.tryParse(_portController.text.trim());
       if (server.isEmpty) {
         setState(() {
-          _error = '请填写落地服务器 IP 或域名';
+          _error = _isChain ? '请填写落地服务器 IP 或域名' : '请填写代理服务器 IP 或域名';
         });
         return;
       }
@@ -540,12 +568,15 @@ class _ChainProxySheetState extends ConsumerState<_ChainProxySheet> {
         username: _usernameController.text.trim(),
         password: _passwordController.text,
         udp: _udp,
-        frontProxy: _frontProxy,
+        frontProxy: _isChain ? _frontProxy : null,
       );
     } else {
-      if (_selectedProxyDefinition == null || _selectedProxyDefinition!.isEmpty) {
+      if (_selectedProxyDefinition == null ||
+          _selectedProxyDefinition!.isEmpty) {
         setState(() {
-          _error = '请选择一个其他配置/订阅中的节点作为落地节点';
+          _error = _isChain
+              ? '请选择一个其他配置/订阅中的节点作为落地节点'
+              : '请选择一个其他配置/订阅中的节点作为直连代理';
         });
         return;
       }
@@ -557,19 +588,18 @@ class _ChainProxySheetState extends ConsumerState<_ChainProxySheet> {
         sourceProfileLabel: _selectedProfileLabel,
         sourceProxyName: _selectedProxyName,
         sourceProxyDefinition: _selectedProxyDefinition,
-        frontProxy: _frontProxy,
+        frontProxy: _isChain ? _frontProxy : null,
       );
     }
 
-    await ref.read(chainProxyProvider.notifier).setConfig(next);
+    if (_isChain) {
+      await ref.read(chainProxyProvider.notifier).setConfig(next);
+    } else {
+      await ref.read(directProxyProvider.notifier).setConfig(next);
+    }
     if (!mounted) return;
-    final mode = ref.read(patchClashConfigProvider).mode;
     dialogs.showBanner(
-      next.enabled
-          ? (mode == Mode.global
-                ? '链式代理已保存并在全局模式生效'
-                : '链式代理已保存（当前为${mode.label}模式，切换至全局模式后生效）')
-          : '链式代理配置已保存（未启用）',
+      _isChain ? '链式代理已保存' : '直连代理已保存',
       level: BannerLevel.success,
     );
     context.safeNestedPop();
@@ -578,11 +608,11 @@ class _ChainProxySheetState extends ConsumerState<_ChainProxySheet> {
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
-    final current = ref.watch(chainProxyProvider);
+    final current = _watchConfig();
     final hasSavedConfig = current.isConfigured;
 
     return Scaffold(
-      title: '链式代理落地节点',
+      title: _isChain ? '链式代理落地节点' : '直连代理节点',
       iconActions: [
         if (hasSavedConfig)
           IconButtonData(
@@ -621,7 +651,8 @@ class _ChainProxySheetState extends ConsumerState<_ChainProxySheet> {
           if (_source == ChainProxySource.manual) ...[
             generateSection(
               title: '快捷粘贴解析',
-              footer: '支持 ip:port:user:pass、ip:port、socks5://user:pass@ip:port 或 http://...',
+              footer:
+                  '支持 ip:port:user:pass、ip:port、socks5://user:pass@ip:port 或 http://...',
               items: [
                 FormRow(
                   title: '节点文本',
@@ -731,7 +762,9 @@ class _ChainProxySheetState extends ConsumerState<_ChainProxySheet> {
             generateSection(
               title: '从其他订阅 / 配置选取',
               footer: _selectedProxyDefinition == null
-                  ? '将完整克隆所选节点的协议参数，并自动附加前置中转 (dialer-proxy)'
+                  ? (_isChain
+                        ? '将完整克隆所选节点的协议参数，并自动附加前置中转 (dialer-proxy)'
+                        : '将完整克隆所选节点的协议参数并移除前置中转，直接使用该节点出站')
                   : '已选节点: ${_selectedProxyDefinition!['type']} · ${_selectedProxyDefinition!['server'] ?? ''}:${_selectedProxyDefinition!['port'] ?? ''}',
               items: [
                 FormRow(
@@ -756,7 +789,7 @@ class _ChainProxySheetState extends ConsumerState<_ChainProxySheet> {
                   ),
                 ),
                 FormRow(
-                  title: '落地节点',
+                  title: _isChain ? '落地节点' : '代理节点',
                   onPressed: _loadingCandidates ? null : _pickCandidateNode,
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -791,34 +824,37 @@ class _ChainProxySheetState extends ConsumerState<_ChainProxySheet> {
               ],
             ),
           generateSection(
-            title: '生效与中转规则',
-            footer: '规则模式与直连模式不使用落地节点；仅在「全局」模式下开启链式代理时生效（本机 → 前置中转 → 落地节点 → 目标）。',
+            title: _isChain ? '生效与中转规则' : '生效规则',
+            footer: _isChain
+                ? '规则模式与直连模式不使用落地节点；仅在「全局」模式下开启链式代理时生效（本机 → 前置中转 → 落地节点 → 目标）。开启后将自动关闭直连代理。'
+                : '规则模式与直连模式不使用直连代理；仅在「全局」模式下开启直连代理时生效（本机 → 直连代理 → 目标），无需前置中转。开启后将自动关闭链式代理。',
             items: [
-              FormRow(
-                title: '前置中转节点',
-                onPressed: _pickFrontProxy,
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 4,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        _frontProxy == null || _frontProxy!.isEmpty
-                            ? '自动（当前全局选择）'
-                            : _frontProxy!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.listTitleStyle.copyWith(
-                          color: context.colorScheme.onSurfaceVariant,
+              if (_isChain)
+                FormRow(
+                  title: '前置中转节点',
+                  onPressed: _pickFrontProxy,
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 4,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          _frontProxy == null || _frontProxy!.isEmpty
+                              ? '自动（当前全局选择）'
+                              : _frontProxy!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.listTitleStyle.copyWith(
+                            color: context.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
-                    ),
-                    const GlyphIcon(AppGlyphs.chevronForward),
-                  ],
+                      const GlyphIcon(AppGlyphs.chevronForward),
+                    ],
+                  ),
                 ),
-              ),
               FormRow(
-                title: '启用链式代理',
+                title: _isChain ? '启用链式代理' : '启用直连代理',
                 onPressed: () => setState(() => _enabled = !_enabled),
                 trailing: Switch(
                   value: _enabled,
@@ -830,7 +866,7 @@ class _ChainProxySheetState extends ConsumerState<_ChainProxySheet> {
           const SizedBox(height: 16),
           FilledButton(
             onPressed: _handleSave,
-            child: const Text('保存并应用'),
+            child: Text(appLocalizations.save),
           ),
         ],
       ),

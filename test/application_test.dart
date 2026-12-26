@@ -8,7 +8,6 @@ const _leaf = SizedBox.shrink();
 
 Widget? _childOf(Widget widget) {
   return switch (widget) {
-    AppEnvManager(:final child) => child,
     LocaleManager(:final child) => child,
     ThemeManager(:final child) => child,
     WindowManager(:final child) => child,
@@ -57,7 +56,6 @@ Widget _stack({required bool isDesktop}) {
 void main() {
   test('the desktop manager stack nests in ownership order', () {
     expect(_chainFrom(_stack(isDesktop: true)), [
-      AppEnvManager,
       LocaleManager,
       ThemeManager,
       WindowManager,
@@ -73,7 +71,6 @@ void main() {
 
   test('the mobile manager stack nests in ownership order', () {
     expect(_chainFrom(_stack(isDesktop: false)), [
-      AppEnvManager,
       LocaleManager,
       ThemeManager,
       AndroidManager,

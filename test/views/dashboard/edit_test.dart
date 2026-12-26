@@ -434,7 +434,7 @@ void main() {
 
     expect(find.byTooltip('Edit dashboard'), findsNothing);
     expect(find.byType(DashboardEditor), findsNothing);
-    expect(find.byType(OutboundModeBar), findsOneWidget);
+    expect(find.byType(OutboundModeHeaderPills), findsOneWidget);
 
     await teardown(tester);
   });

@@ -46,12 +46,11 @@ class CommonAction extends _$CommonAction {
   }
 
   void updateMode() {
-    ref.read(patchClashConfigProvider.notifier).update((state) {
-      final index = Mode.values.indexWhere((item) => item == state.mode);
-      if (index == -1) return state;
-      final nextIndex = index + 1 > Mode.values.length - 1 ? 0 : index + 1;
-      return state.copyWith(mode: Mode.values[nextIndex]);
-    });
+    final current = ref.read(patchClashConfigProvider).mode;
+    final index = Mode.values.indexWhere((item) => item == current);
+    if (index == -1) return;
+    final nextIndex = index + 1 > Mode.values.length - 1 ? 0 : index + 1;
+    ref.read(setupActionProvider.notifier).changeMode(Mode.values[nextIndex]);
   }
 
   Future<void> updateTraffic() async {
@@ -95,7 +94,7 @@ class CommonAction extends _$CommonAction {
     if (!setting.autoCheckUpdate) return false;
     final Map<String, dynamic>? res;
     try {
-      res = await request.checkForUpdate(setting.updateChannel);
+      res = await request.checkForUpdate(UpdateChannel.stable);
     } catch (error) {
       commonPrint.log(
         'checkForUpdate failed: ${compactError(error)}',
@@ -110,7 +109,7 @@ class CommonAction extends _$CommonAction {
   TextSpan _releaseSpan(BuildContext context, String tagName, String? body) {
     final version = parseReleaseChangelog(body);
     return TextSpan(
-      text: '$tagName \n',
+      text: '${repository.split('/').last} $tagName \n',
       style: AppTextStyle.title2.of(context),
       children: version == null
           ? [
@@ -198,9 +197,8 @@ class CommonAction extends _$CommonAction {
     if (asset == null || ref.read(updateDownloadStateProvider) != null) {
       return;
     }
-    final channel = ref.read(appSettingProvider).updateChannel;
     final release = await globalState.loadingRun(
-      () => request.newestRelease(channel),
+      request.latestRelease,
       title: currentAppLocalizations.updateDownloadTest,
       tag: LoadingTag.checkUpdate,
     );

@@ -1908,5 +1908,77 @@ abstract final class AppGlyphs {
     );
   }
 
+  static const trafficTracker = Glyph([
+    GlyphBox(4, 12.5, 8, 19.5, 1.4),
+    GlyphBox(10, 6.5, 14, 19.5, 1.4),
+    GlyphBox(16, 9.5, 20, 19.5, 1.4),
+  ]);
+
+  static const directCandidate = Glyph([
+    GlyphPolyline([
+      GlyphVertex(4, 8.5),
+      GlyphVertex(10.5, 8.5, 1.2),
+      GlyphVertex(14.5, 15.5, 1.2),
+      GlyphVertex(19.5, 15.5),
+    ], role: GlyphRole.line),
+    GlyphPolyline([
+      GlyphVertex(16.8, 12.8),
+      GlyphVertex(19.8, 15.5, 0.4),
+      GlyphVertex(16.8, 18.2),
+    ], role: GlyphRole.line),
+    GlyphPolyline([
+      GlyphVertex(14.2, 8.5),
+      GlyphVertex(19.5, 8.5),
+    ], role: GlyphRole.detail),
+    GlyphPolyline([
+      GlyphVertex(16.8, 5.8),
+      GlyphVertex(19.8, 8.5, 0.4),
+      GlyphVertex(16.8, 11.2),
+    ], role: GlyphRole.detail),
+  ]);
+
+  static const savingsChart = Glyph([
+    GlyphPolyline([
+      GlyphVertex(4, 5.5),
+      GlyphVertex(4, 19.5, 1),
+      GlyphVertex(20, 19.5),
+    ], role: GlyphRole.line),
+    GlyphPolyline([
+      GlyphVertex(7, 9.5),
+      GlyphVertex(11.2, 13.2, 0.6),
+      GlyphVertex(14.5, 11.2, 0.6),
+      GlyphVertex(19, 15.5),
+    ], role: GlyphRole.detail),
+  ]);
+
+  static const helpCircle = Glyph([
+    GlyphCircle(12, 12, 8.8),
+    GlyphPolyline([
+      GlyphVertex(9.6, 9.4),
+      GlyphVertex(10.6, 7.6, 1.2),
+      GlyphVertex(13.4, 7.6, 1.2),
+      GlyphVertex(14.4, 9.6, 1.2),
+      GlyphVertex(12, 11.8, 0.8),
+      GlyphVertex(12, 13.4),
+    ], role: GlyphRole.detail),
+    GlyphCircle(12, 16.5, 0.9, role: GlyphRole.detail, solid: true),
+  ]);
+
+  static const calendar = Glyph([
+    GlyphBox(3.5, 5.5, 20.5, 20, 2.6),
+    GlyphPolyline([
+      GlyphVertex(8, 3.5),
+      GlyphVertex(8, 7),
+    ], role: GlyphRole.detail),
+    GlyphPolyline([
+      GlyphVertex(16, 3.5),
+      GlyphVertex(16, 7),
+    ], role: GlyphRole.detail),
+    GlyphPolyline([
+      GlyphVertex(3.8, 10.2),
+      GlyphVertex(20.2, 10.2),
+    ], role: GlyphRole.detail),
+  ]);
+
   static Glyph backFor(TargetPlatform platform) => Glyphs.backFor(platform);
 }
