@@ -43,7 +43,7 @@ class CustomProxySection extends StatelessWidget {
   });
 
   static const height = 48.0;
-  static const _stackBreakpoint = 360.0;
+  static const _stackBreakpoint = 290.0;
   static const _padding = EdgeInsetsDirectional.fromSTEB(10, 0, 12, 0);
   static const _iconSize = 32.0;
 
